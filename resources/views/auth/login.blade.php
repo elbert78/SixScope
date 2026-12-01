@@ -1,25 +1,18 @@
 <x-layouts.app title="Log in">
-    <div class="mx-auto max-w-md">
-        <x-panel>
-            <h1 class="mb-4 text-xl font-bold">Log in</h1>
-            @if (session('status'))
-                <p class="mb-3 text-sm text-positive">{{ session('status') }}</p>
-            @endif
-            <form method="POST" action="{{ route('login') }}" class="space-y-4">
-                @csrf
-                <div>
-                    <label for="email" class="label">Email</label>
-                    <input id="email" name="email" type="email" class="input" value="{{ old('email') }}" required>
-                    @error('email')<p class="mt-1 text-sm text-negative">{{ $message }}</p>@enderror
-                </div>
-                <div>
-                    <label for="password" class="label">Password</label>
-                    <input id="password" name="password" type="password" class="input" value="" required>
-                    @error('password')<p class="mt-1 text-sm text-negative">{{ $message }}</p>@enderror
-                </div>
-                <button type="submit" class="btn w-full">Log in</button>
-            </form>
-            <p class="mt-4 text-sm text-gray-400"><a class="text-accent hover:underline" href="{{ route('password.request') }}">Forgot password?</a> · <a class="text-accent hover:underline" href="{{ route('register') }}">Create an account</a></p>
-        </x-panel>
-    </div>
+    <x-auth.card heading="Welcome back" subheading="Log in to manage your Watchlist.">
+        <form method="POST" action="{{ route('login') }}" class="space-y-4">
+            @csrf
+            <x-auth.field name="email" label="Email" type="email" required autofocus autocomplete="email" />
+            <x-auth.field name="password" label="Password" type="password" required autocomplete="current-password" />
+            <div class="flex items-center justify-between text-sm">
+                <label class="flex items-center gap-2 text-gray-300">
+                    <input type="checkbox" name="remember" value="1" class="rounded border-navy-600 bg-navy-900 text-accent focus:ring-accent">
+                    Remember me
+                </label>
+                <a class="text-accent hover:underline" href="{{ route('password.request') }}">Forgot password?</a>
+            </div>
+            <button type="submit" class="btn w-full">Log in</button>
+        </form>
+        <x-slot:footer>No account yet? <a class="text-accent hover:underline" href="{{ route('register') }}">Create one</a></x-slot:footer>
+    </x-auth.card>
 </x-layouts.app>
