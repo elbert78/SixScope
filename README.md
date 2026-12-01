@@ -1,10 +1,10 @@
-# StockScope
+# SixScope
 
 A web-based stock screener for the Indonesia Stock Exchange (IDX), built with Laravel, Livewire and Tailwind CSS.
 
 - [Getting Started](#getting-started)
 - [Implementation Decisions](#implementation-decisions)
-- [Software Technical Documentation](#stockscope--software-technical-documentation)
+- [Software Technical Documentation](#sixscope--software-technical-documentation)
 
 Domain vocabulary lives in [GLOSSARY.md](GLOSSARY.md).
 
@@ -16,11 +16,11 @@ php artisan db:seed         # seed the LQ45 universe with demo data + a demo use
 composer run dev            # serve the app, queue, logs and Vite
 ```
 
-Demo login: `demo@stockscope.test` / `password`.
+Demo login: `demo@sixscope.test` / `password`.
 
 ### Data providers
 
-StockScope never calls the data provider while serving a page. All pages read from the local database, and a sync command refreshes it.
+SixScope never calls the data provider while serving a page. All pages read from the local database, and a sync command refreshes it.
 
 | `STOCK_DATA_PROVIDER` | Source | Notes |
 | --- | --- | --- |
@@ -62,13 +62,13 @@ These decisions refine the specification below.
 
 ---
 
-# StockScope – Software Technical Documentation
+# SixScope – Software Technical Documentation
 
 ## 1. Project Overview
 
 ### 1.1 Purpose
 
-StockScope is a web-based stock screening platform. The system helps users find, analyze, and compare stocks based on financial criteria.
+SixScope is a web-based stock screening platform. The system helps users find, analyze, and compare stocks based on financial criteria.
 
 The system provides stock market data in one interface. Users can search for companies, apply financial filters, view stock information, and save stocks to a personal watchlist.
 
@@ -100,7 +100,7 @@ The system has the following objectives:
 
 **Purpose**
 
-The Home Page provides the main entry point to StockScope. It gives users access to the main website features.
+The Home Page provides the main entry point to SixScope. It gives users access to the main website features.
 
 **Page Components**
 
@@ -413,7 +413,7 @@ User Authentication controls access to personal user features.
 
 ### 4.1 Design Concept
 
-StockScope shall use a modern financial dashboard design.
+SixScope shall use a modern financial dashboard design.
 
 The interface shall use a consistent layout across all pages. The design shall support simple navigation and clear data presentation.
 
@@ -495,8 +495,8 @@ The project includes the following functions:
 
 ## 7. Conclusion
 
-StockScope provides a centralized platform for stock research. The system combines stock search, filtering, comparison, financial information, and Watchlist functions.
+SixScope provides a centralized platform for stock research. The system combines stock search, filtering, comparison, financial information, and Watchlist functions.
 
 The platform aims to reduce the time required to research stocks. It also provides a simple interface for users who want to understand financial data.
 
-StockScope supports investment research. It does not replace independent financial analysis or professional financial advice.
+SixScope supports investment research. It does not replace independent financial analysis or professional financial advice.

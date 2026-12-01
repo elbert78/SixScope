@@ -1,13 +1,13 @@
-# StockScope Glossary
+# SixScope Glossary
 
 **Stock**
-A company listed on the Indonesia Stock Exchange (IDX), identified by its Ticker. The set of Stocks StockScope knows about is the Universe.
+A company listed on the Indonesia Stock Exchange (IDX), identified by its Ticker. The set of Stocks SixScope knows about is the Universe.
 
 **Ticker**
 The IDX trading code of a Stock (e.g. `BBCA`, `TLKM`).
 
 **Universe**
-The fixed set of Stocks StockScope tracks: the LQ45 index constituents, revised by hand each quarter. Screening, search and comparison only ever see Stocks in the Universe.
+The fixed set of Stocks SixScope tracks: the LQ45 index constituents, revised by hand each quarter. Screening, search and comparison only ever see Stocks in the Universe.
 
 **Indicator**
 One of the four financial measures a Stock can be screened, sorted and compared on: Market Cap, P/E Ratio, Dividend Yield, Revenue Growth.

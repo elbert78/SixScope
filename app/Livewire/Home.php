@@ -9,7 +9,7 @@ use Illuminate\Support\Carbon;
 use Livewire\Attributes\Title;
 use Livewire\Component;
 
-#[Title('StockScope')]
+#[Title('SixScope')]
 class Home extends Component
 {
     public function render()

@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The Universe: LQ45 constituents tracked by StockScope.
+ * The Universe: LQ45 constituents tracked by SixScope.
  * REVISE THIS LIST BY HAND AFTER EACH QUARTERLY LQ45 REVIEW (IDX publishes the new list in Jan/Aug).
  * Tickers are IDX codes without the ".JK" suffix. Stocks removed from this list are NOT deleted
  * by stocks:sync; they simply stop being refreshed.

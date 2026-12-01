@@ -14,7 +14,7 @@ class DatabaseSeeder extends Seeder
         $this->command->call('stocks:sync', ['--provider' => 'demo']);
 
         $user = User::updateOrCreate(
-            ['email' => 'demo@stockscope.test'],
+            ['email' => 'demo@sixscope.test'],
             ['name' => 'Demo Investor', 'password' => 'password'],
         );
 
