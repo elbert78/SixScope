@@ -1,0 +1,65 @@
+<?php
+
+/*
+ * The Universe: LQ45 constituents tracked by StockScope.
+ * REVISE THIS LIST BY HAND AFTER EACH QUARTERLY LQ45 REVIEW (IDX publishes the new list in Jan/Aug).
+ * Tickers are IDX codes without the ".JK" suffix. Stocks removed from this list are NOT deleted
+ * by stocks:sync; they simply stop being refreshed.
+ */
+
+return [
+
+    'tickers' => [
+        'AADI' => ['name' => 'Adaro Andalan Indonesia Tbk', 'sector' => 'Energy'],
+        'ADMR' => ['name' => 'Alamtri Minerals Indonesia Tbk', 'sector' => 'Energy'],
+        'ADRO' => ['name' => 'Alamtri Resources Indonesia Tbk', 'sector' => 'Energy'],
+        'AKRA' => ['name' => 'AKR Corporindo Tbk', 'sector' => 'Energy'],
+        'AMMN' => ['name' => 'Amman Mineral Internasional Tbk', 'sector' => 'Basic Materials'],
+        'AMRT' => ['name' => 'Sumber Alfaria Trijaya Tbk', 'sector' => 'Consumer Defensive'],
+        'ANTM' => ['name' => 'Aneka Tambang Tbk', 'sector' => 'Basic Materials'],
+        'ASII' => ['name' => 'Astra International Tbk', 'sector' => 'Consumer Cyclical'],
+        'BBCA' => ['name' => 'Bank Central Asia Tbk', 'sector' => 'Financial Services'],
+        'BBNI' => ['name' => 'Bank Negara Indonesia (Persero) Tbk', 'sector' => 'Financial Services'],
+        'BBRI' => ['name' => 'Bank Rakyat Indonesia (Persero) Tbk', 'sector' => 'Financial Services'],
+        'BBTN' => ['name' => 'Bank Tabungan Negara (Persero) Tbk', 'sector' => 'Financial Services'],
+        'BMRI' => ['name' => 'Bank Mandiri (Persero) Tbk', 'sector' => 'Financial Services'],
+        'BRPT' => ['name' => 'Barito Pacific Tbk', 'sector' => 'Basic Materials'],
+        'BUMI' => ['name' => 'Bumi Resources Tbk', 'sector' => 'Energy'],
+        'CPIN' => ['name' => 'Charoen Pokphand Indonesia Tbk', 'sector' => 'Consumer Defensive'],
+        'CUAN' => ['name' => 'Petrindo Jaya Kreasi Tbk', 'sector' => 'Energy'],
+        'DEWA' => ['name' => 'Darma Henwa Tbk', 'sector' => 'Energy'],
+        'EMTK' => ['name' => 'Elang Mahkota Teknologi Tbk', 'sector' => 'Communication Services'],
+        'ENRG' => ['name' => 'Energi Mega Persada Tbk', 'sector' => 'Energy'],
+        'ESSA' => ['name' => 'Essa Industries Indonesia Tbk', 'sector' => 'Energy'],
+        'EXCL' => ['name' => 'XL Axiata Tbk', 'sector' => 'Communication Services'],
+        'GOTO' => ['name' => 'GoTo Gojek Tokopedia Tbk', 'sector' => 'Technology'],
+        'HRTA' => ['name' => 'Hartadinata Abadi Tbk', 'sector' => 'Consumer Cyclical'],
+        'ICBP' => ['name' => 'Indofood CBP Sukses Makmur Tbk', 'sector' => 'Consumer Defensive'],
+        'INCO' => ['name' => 'Vale Indonesia Tbk', 'sector' => 'Basic Materials'],
+        'INDF' => ['name' => 'Indofood Sukses Makmur Tbk', 'sector' => 'Consumer Defensive'],
+        'INDY' => ['name' => 'Indika Energy Tbk', 'sector' => 'Energy'],
+        'INKP' => ['name' => 'Indah Kiat Pulp & Paper Tbk', 'sector' => 'Basic Materials'],
+        'ISAT' => ['name' => 'Indosat Tbk', 'sector' => 'Communication Services'],
+        'ITMG' => ['name' => 'Indo Tambangraya Megah Tbk', 'sector' => 'Energy'],
+        'JPFA' => ['name' => 'Japfa Comfeed Indonesia Tbk', 'sector' => 'Consumer Defensive'],
+        'KLBF' => ['name' => 'Kalbe Farma Tbk', 'sector' => 'Healthcare'],
+        'MAPI' => ['name' => 'Mitra Adiperkasa Tbk', 'sector' => 'Consumer Cyclical'],
+        'MBMA' => ['name' => 'Merdeka Battery Materials Tbk', 'sector' => 'Basic Materials'],
+        'MDKA' => ['name' => 'Merdeka Copper Gold Tbk', 'sector' => 'Basic Materials'],
+        'MEDC' => ['name' => 'Medco Energi Internasional Tbk', 'sector' => 'Energy'],
+        'PGAS' => ['name' => 'Perusahaan Gas Negara Tbk', 'sector' => 'Utilities'],
+        'PGEO' => ['name' => 'Pertamina Geothermal Energy Tbk', 'sector' => 'Utilities'],
+        'PTBA' => ['name' => 'Bukit Asam Tbk', 'sector' => 'Energy'],
+        'SCMA' => ['name' => 'Surya Citra Media Tbk', 'sector' => 'Communication Services'],
+        'TLKM' => ['name' => 'Telkom Indonesia (Persero) Tbk', 'sector' => 'Communication Services'],
+        'UNTR' => ['name' => 'United Tractors Tbk', 'sector' => 'Industrials'],
+        'UNVR' => ['name' => 'Unilever Indonesia Tbk', 'sector' => 'Consumer Defensive'],
+        'WIFI' => ['name' => 'Solusi Sinergi Digital Tbk', 'sector' => 'Communication Services'],
+    ],
+
+    'indices' => [
+        '^JKSE' => 'IHSG (Jakarta Composite)',
+        '^JKLQ45' => 'LQ45',
+    ],
+
+];
