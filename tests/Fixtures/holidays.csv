@@ -1,0 +1,6 @@
+# IDX trading holidays. Test fixture in the shape of fzn0x/idx data/holidays.csv.
+date,name,name_en
+2026-12-24,Cuti Bersama Natal,Christmas Joint Leave
+2026-12-25,Hari Raya Natal,Christmas Day
+not-a-date,Broken,Broken row
+2027-01-01,Tahun Baru 2027 Masehi,New Year 2027

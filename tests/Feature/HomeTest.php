@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Livewire\Home;
 use App\Models\MarketIndex;
 use App\Models\Stock;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
 use Tests\TestCase;
@@ -16,7 +17,7 @@ class HomeTest extends TestCase
     public function test_handles_empty_database(): void
     {
         Livewire::test(Home::class)->assertSee('Market data is currently unavailable');
-        $this->withoutVite()->get('/')->assertOk();
+        $this->withoutVite()->actingAs(User::factory()->create())->get('/')->assertOk();
     }
 
     public function test_shows_indices_gainers_losers_and_featured(): void

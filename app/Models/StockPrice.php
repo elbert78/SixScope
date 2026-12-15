@@ -17,8 +17,12 @@ class StockPrice extends Model
     protected function casts(): array
     {
         return [
-            'date' => 'date',
+            'date' => 'date:Y-m-d',
+            'open' => 'float',
+            'high' => 'float',
+            'low' => 'float',
             'close' => 'float',
+            'volume' => 'integer',
         ];
     }
 

@@ -1,9 +1,32 @@
 <?php
 
+use App\Services\MarketData\TradingCalendar;
+use Illuminate\Foundation\DevCommands;
 use Illuminate\Support\Facades\Schedule;
 
-// IDX closes at 16:00 WIB; refresh once per trading day after close.
-Schedule::command('stocks:sync')
+// `composer run dev` also runs the scheduler (DATA-14).
+DevCommands::artisan('schedule:work', 'schedule');
+
+$timezone = TradingCalendar::TIMEZONE;
+$isTradingDay = fn (): bool => app(TradingCalendar::class)->isTradingDay(app(TradingCalendar::class)->today());
+
+// Universe and holidays: weekly, Sunday 06:00 WIB (DATA-2, DATA-9).
+Schedule::command('universe:sync')->weeklyOn(0, '06:00')->timezone($timezone)->withoutOverlapping(120);
+Schedule::command('calendar:sync')->weeklyOn(0, '06:00')->timezone($timezone)->withoutOverlapping(120);
+
+// Quotes: every 15 minutes from 09:00 to 16:15 WIB on Trading Days (DATA-6).
+Schedule::command('quotes:sync')
+    ->timezone($timezone) // before between(): the interval is read in the timezone set at that point
+    ->everyFifteenMinutes()
     ->weekdays()
-    ->dailyAt('17:00')
-    ->timezone('Asia/Jakarta');
+    ->between('09:00', '16:15')
+    ->when($isTradingDay)
+    ->withoutOverlapping(30);
+
+// Daily bars, events, backfill and Intraday Point pruning at 16:30 WIB on Trading Days (DATA-7).
+Schedule::command('prices:sync-daily')
+    ->weekdays()
+    ->dailyAt('16:30')
+    ->timezone($timezone)
+    ->when($isTradingDay)
+    ->withoutOverlapping(180);

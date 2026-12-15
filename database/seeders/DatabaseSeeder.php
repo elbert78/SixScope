@@ -2,7 +2,7 @@
 
 namespace Database\Seeders;
 
-use App\Models\Stock;
+use App\Enums\UserRole;
 use App\Models\User;
 use Illuminate\Database\Seeder;
 
@@ -10,22 +10,9 @@ class DatabaseSeeder extends Seeder
 {
     public function run(): void
     {
-        // Always demo data, regardless of STOCK_DATA_PROVIDER.
-        $this->command->call('stocks:sync', ['--provider' => 'demo']);
-
-        $user = User::updateOrCreate(
+        User::updateOrCreate(
             ['email' => 'demo@sixscope.test'],
-            ['name' => 'Demo Investor', 'password' => 'password'],
+            ['name' => 'Demo Admin', 'password' => 'password', 'role' => UserRole::Admin],
         );
-
-        $user->watchlistStocks()->syncWithoutDetaching(
-            Stock::whereIn('ticker', ['BBCA', 'TLKM', 'ASII'])->pluck('id'),
-        );
-
-        $user->savedScreens()->updateOrCreate(['name' => 'Cheap dividend payers'], [
-            'filters' => ['pe_max' => 15, 'dividend_yield_min' => 3],
-            'sort_by' => 'dividend_yield',
-            'sort_direction' => 'desc',
-        ]);
     }
 }

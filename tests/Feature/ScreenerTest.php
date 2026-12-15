@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Livewire\Screener;
 use App\Models\Stock;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
 use Tests\TestCase;
@@ -28,7 +29,7 @@ class ScreenerTest extends TestCase
     public function test_page_renders_with_na_values(): void
     {
         $this->stocks();
-        $this->withoutVite()->get('/screener')->assertOk()->assertSee('AAAA')->assertSee('N/A');
+        $this->withoutVite()->actingAs(User::factory()->create())->get('/screener')->assertOk()->assertSee('AAAA')->assertSee('N/A');
     }
 
     public function test_each_indicator_filters(): void

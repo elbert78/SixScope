@@ -1,15 +1,16 @@
 <?php
 
 /*
- * The Universe: LQ45 constituents tracked by SixScope.
- * REVISE THIS LIST BY HAND AFTER EACH QUARTERLY LQ45 REVIEW (IDX publishes the new list in Jan/Aug).
- * Tickers are IDX codes without the ".JK" suffix. Stocks removed from this list are NOT deleted
- * by stocks:sync; they simply stop being refreshed.
+ * LQ45 membership (a Screener filter and a badge; it does not define the Universe).
+ * The Universe itself comes from universe:sync (fzn0x/idx universe.csv) plus Admin-added tickers.
+ * REVISE THE LQ45 LIST BY HAND AFTER EACH REVIEW (IDX publishes the new list in Jan/Aug).
+ * Tickers are IDX codes without the ".JK" suffix. universe:sync copies membership to stocks.is_lq45.
+ * 'sector' is only a starting value; Yahoo provides sector and industry later.
  */
 
 return [
 
-    'tickers' => [
+    'lq45' => [
         'AADI' => ['name' => 'Adaro Andalan Indonesia Tbk', 'sector' => 'Energy'],
         'ADMR' => ['name' => 'Alamtri Minerals Indonesia Tbk', 'sector' => 'Energy'],
         'ADRO' => ['name' => 'Alamtri Resources Indonesia Tbk', 'sector' => 'Energy'],
@@ -56,6 +57,10 @@ return [
         'UNVR' => ['name' => 'Unilever Indonesia Tbk', 'sector' => 'Consumer Defensive'],
         'WIFI' => ['name' => 'Solusi Sinergi Digital Tbk', 'sector' => 'Communication Services'],
     ],
+
+    // The source file should hold at least this many issuers, or universe:sync refuses to run
+    // (a truncated file would otherwise mark most of the Universe Inactive).
+    'minimum_rows' => 100,
 
     'indices' => [
         '^JKSE' => 'IHSG (Jakarta Composite)',

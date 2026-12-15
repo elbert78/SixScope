@@ -82,41 +82,6 @@ class WatchlistTest extends TestCase
     {
         $stock = Stock::factory()->create();
 
-        Livewire::test(WatchlistButton::class, ['stock' => $stock, 'compact' => true])->assertSee('Add to Watchlist');
-    }
-
-    public function test_guest_flow_adds_pending_stock_after_login(): void
-    {
-        $user = User::factory()->create(['password' => 'password123']);
-        $stock = Stock::factory()->create(['ticker' => 'BBCA']);
-
-        Livewire::test(WatchlistButton::class, ['stock' => $stock])
-            ->call('toggle')
-            ->assertRedirect(route('login'));
-
-        $this->assertSame('BBCA', session('watchlist.pending'));
-        $this->assertSame(route('stocks.show', $stock), session('url.intended'));
-
-        $this->post('/login', ['email' => $user->email, 'password' => 'password123'])
-            ->assertRedirect(route('stocks.show', $stock))
-            ->assertSessionHas('status', 'BBCA added to your Watchlist');
-
-        $this->assertTrue($user->watchlistStocks()->whereKey($stock)->exists());
-        $this->assertNull(session('watchlist.pending'));
-    }
-
-    public function test_guest_flow_adds_pending_stock_after_register(): void
-    {
-        $stock = Stock::factory()->create(['ticker' => 'BBCA']);
-
-        Livewire::test(WatchlistButton::class, ['stock' => $stock])->call('toggle');
-
-        $this->post('/register', [
-            'name' => 'Jane', 'email' => 'jane@example.com',
-            'password' => 'password123', 'password_confirmation' => 'password123',
-        ]);
-
-        $user = User::where('email', 'jane@example.com')->firstOrFail();
-        $this->assertTrue($user->watchlistStocks()->whereKey($stock)->exists());
+        Livewire::actingAs(User::factory()->create())->test(WatchlistButton::class, ['stock' => $stock, 'compact' => true])->assertSee('Add to Watchlist');
     }
 }

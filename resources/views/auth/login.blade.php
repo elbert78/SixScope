@@ -1,5 +1,5 @@
 <x-layouts.app title="Log in">
-    <x-auth.card heading="Welcome back" subheading="Log in to manage your Watchlist.">
+    <x-auth.card heading="Welcome back" subheading="Log in to continue.">
         <form method="POST" action="{{ route('login') }}" class="space-y-4">
             @csrf
             <x-auth.field name="email" label="Email" type="email" required autofocus autocomplete="email" />
@@ -13,6 +13,6 @@
             </div>
             <button type="submit" class="btn w-full">Log in</button>
         </form>
-        <x-slot:footer>No account yet? <a class="text-accent hover:underline" href="{{ route('register') }}">Create one</a></x-slot:footer>
+        <x-slot:footer>{{ __('auth.login_invite_only') }}</x-slot:footer>
     </x-auth.card>
 </x-layouts.app>

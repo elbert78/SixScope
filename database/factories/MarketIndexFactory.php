@@ -20,6 +20,7 @@ class MarketIndexFactory extends Factory
             'value' => $value,
             'previous_close' => round($value * fake()->randomFloat(3, 0.98, 1.02), 2),
             'data_date' => now()->toDateString(),
+            'as_of' => now(),
         ];
     }
 }

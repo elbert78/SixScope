@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Livewire\StockShow;
 use App\Models\Stock;
 use App\Models\StockPrice;
+use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
@@ -13,6 +14,12 @@ use Tests\TestCase;
 class StockShowTest extends TestCase
 {
     use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->actingAs(User::factory()->create());
+    }
 
     /** Daily prices ending 2026-06-30, going back $days days. */
     private function seedHistory(Stock $stock, int $days): void

@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Livewire\Compare;
 use App\Models\Stock;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
 use Tests\TestCase;
@@ -19,9 +20,9 @@ class CompareTest extends TestCase
         }
     }
 
-    public function test_guests_can_open_the_page(): void
+    public function test_logged_in_users_can_open_the_page(): void
     {
-        $this->get(route('compare'))->assertOk()->assertSee('Select at least 2 stocks to compare');
+        $this->actingAs(User::factory()->create())->get(route('compare'))->assertOk()->assertSee('Select at least 2 stocks to compare');
     }
 
     public function test_url_symbols_are_normalised(): void
