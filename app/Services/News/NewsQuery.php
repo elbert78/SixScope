@@ -52,7 +52,7 @@ class NewsQuery
     /**
      * Filtered list for the News page.
      *
-     * @param  array{source?: string|null, ticker?: string|null, watchlistOf?: User|null, listingEventsOnly?: bool|null}  $filters
+     * @param  array{source?: string|null, ticker?: string|null, watchlistOf?: User|null, listingEventsOnly?: bool|null, search?: string|null}  $filters
      * @return LengthAwarePaginator<int, NewsItem>
      */
     public function search(array $filters, int $perPage): LengthAwarePaginator
@@ -75,6 +75,11 @@ class NewsQuery
 
         if (! empty($filters['listingEventsOnly'])) {
             $query->where('is_listing_event', true);
+        }
+
+        if (filled($filters['search'] ?? null)) {
+            $term = str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], trim((string) $filters['search']));
+            $query->whereRaw("news_items.headline LIKE ? ESCAPE '\\'", ['%'.$term.'%']);
         }
 
         return $this->newestFirst($query)->paginate($perPage);

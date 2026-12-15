@@ -6,8 +6,11 @@ use App\Livewire\Home;
 use App\Livewire\PriceChart;
 use App\Models\IntradayPoint;
 use App\Models\MarketIndex;
+use App\Models\NewsItem;
+use App\Models\Portfolio;
 use App\Models\Stock;
 use App\Models\StockQuote;
+use App\Models\Transaction;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -40,7 +43,7 @@ class HomeTest extends TestCase
     }
 
     /** OV-1 */
-    public function test_ov_1_shows_only_the_built_cards_and_no_hero_or_featured_stocks(): void
+    public function test_ov_1_shows_the_built_cards_and_no_hero_or_featured_stocks(): void
     {
         Stock::factory()->create(['price' => 110, 'previous_close' => 100]);
 
@@ -49,12 +52,14 @@ class HomeTest extends TestCase
         $response->assertSeeHtml('data-card="breadth"')
             ->assertSeeHtml('data-card="movers"')
             ->assertSeeHtml('data-card="watchlist"')
-            ->assertSeeHtml('data-card="upcoming"');
+            ->assertSeeHtml('data-card="upcoming"')
+            ->assertSeeHtml('data-card="heatmap"')
+            ->assertSeeHtml('data-card="news"')
+            ->assertSeeHtml('data-card="portfolio"');
 
-        foreach (['Featured Stocks', 'Market Overview', 'Heatmap', 'Portfolio', 'Latest news', 'Screen, compare and track'] as $retired) {
+        foreach (['Featured Stocks', 'Market Overview', 'Screen, compare and track'] as $retired) {
             $response->assertDontSee($retired);
         }
-        $response->assertDontSeeHtml('data-card="heatmap"')->assertDontSeeHtml('data-card="news"');
     }
 
     /** OV-1 */
@@ -172,13 +177,71 @@ class HomeTest extends TestCase
     }
 
     /** OV-2 */
-    public function test_ov_2_the_watchlist_card_links_to_the_watchlist_and_index_has_no_link_until_markets_exists(): void
+    public function test_ov_2_cards_link_to_their_pages(): void
     {
         MarketIndex::factory()->create(['symbol' => '^JKSE', 'value' => 7000, 'previous_close' => 6900]);
 
-        $html = $this->get('/')->assertSee(route('watchlist'), false)->getContent();
+        $this->get('/')
+            ->assertSee(route('watchlist'), false)
+            ->assertSee(route('markets'), false)
+            ->assertSee(route('news'), false)
+            ->assertSee(route('portfolio'), false);
+    }
 
-        $this->assertStringNotContainsString('/markets', $html);
+    /** OV-1 */
+    public function test_ov_1_the_news_card_shows_six_items_with_watchlist_stocks_first(): void
+    {
+        $stock = Stock::factory()->create(['ticker' => 'BBCA']);
+        $this->user->watchlistStocks()->attach($stock);
+        $older = NewsItem::factory()->publishedAt(now()->subDays(2))->create(['headline' => 'Watchlist story']);
+        $older->stocks()->attach($stock, ['matched_on' => 'ticker']);
+        NewsItem::factory()->count(8)->create();
+
+        $response = $this->get('/')->assertSeeHtml('data-card="news"')->assertSee('Watchlist story');
+
+        $this->assertSame(6, substr_count($response->getContent(), 'data-news-item='));
+        $this->assertLessThan(strpos($response->getContent(), 'data-news-item="'.NewsItem::where('id', '!=', $older->id)->latest('published_at')->first()->id), strpos($response->getContent(), 'data-news-item="'.$older->id));
+    }
+
+    /** OV-1 */
+    public function test_ov_1_the_news_card_has_an_empty_state(): void
+    {
+        $this->get('/')->assertSeeHtml('data-empty-news')->assertSee('No news yet.');
+    }
+
+    /** OV-1 */
+    public function test_ov_1_the_heatmap_card_shows_sectors_and_links_to_markets(): void
+    {
+        $bank = Stock::factory()->create(['sector' => 'Financials', 'price' => 110, 'previous_close' => 100, 'market_cap' => 5_000_000_000_000]);
+        $this->quoteFor($bank, 1);
+
+        $this->get('/')->assertSeeHtml('data-heatmap')->assertSee('Financials')->assertSee('+10.00%');
+    }
+
+    /** OV-1 */
+    public function test_ov_1_the_heatmap_card_is_empty_without_sector_data(): void
+    {
+        $this->get('/')->assertSeeHtml('data-empty-heatmap');
+    }
+
+    /** OV-1 */
+    public function test_ov_1_the_portfolio_card_shows_an_empty_state_without_a_portfolio(): void
+    {
+        $this->get('/')->assertSeeHtml('data-empty-portfolio')->assertSee('You have no Portfolio yet.');
+    }
+
+    /** OV-1 */
+    public function test_ov_1_the_portfolio_card_shows_totals(): void
+    {
+        $stock = Stock::factory()->create(['price' => 1200, 'previous_close' => 1100]);
+        $portfolio = Portfolio::factory()->create(['user_id' => $this->user->id]);
+        Transaction::factory()->create(['portfolio_id' => $portfolio->id, 'stock_id' => $stock->id, 'lots' => 10, 'price' => 1000, 'traded_on' => '2026-12-01']);
+
+        $this->get('/')
+            ->assertSeeHtml('data-portfolio="market-value"')
+            ->assertSee('Rp 1,200,000')
+            ->assertSee('+Rp 198,500')
+            ->assertSee('+Rp 100,000');
     }
 
     /** DATA-11 */

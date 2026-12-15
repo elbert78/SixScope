@@ -33,29 +33,34 @@ class NavigationTest extends TestCase
     }
 
     /** NAV-1 */
-    public function test_nav_1_items_for_unbuilt_features_are_hidden(): void
+    public function test_nav_1_every_built_feature_has_a_sidebar_item(): void
     {
-        $this->actingAs(User::factory()->create())->get(route('home'))
-            ->assertDontSee('data-nav="markets"', false)
-            ->assertDontSee('data-nav="portfolio"', false)
-            ->assertDontSee('data-nav="alerts"', false)
-            ->assertDontSee('data-nav="news"', false)
-            ->assertDontSee('data-nav="calendar"', false)
-            ->assertDontSee('data-alert-bell', false);
-    }
-
-    /** NAV-1, NAV-3 */
-    public function test_nav_1_an_item_appears_as_soon_as_its_route_exists(): void
-    {
-        Route::middleware(['web', 'auth'])->get('/markets', fn () => 'markets')->name('markets');
-        Route::middleware(['web', 'auth'])->get('/alerts', fn () => 'alerts')->name('alerts');
-        app('router')->getRoutes()->refreshNameLookups();
-
         $this->actingAs(User::factory()->create())->get(route('home'))
             ->assertSee('data-nav="markets"', false)
+            ->assertSee('data-nav="portfolio"', false)
             ->assertSee('data-nav="alerts"', false)
-            ->assertSee('data-alert-bell', false)
-            ->assertDontSee('data-nav="news"', false);
+            ->assertSee('data-nav="news"', false)
+            ->assertSee('data-nav="calendar"', false)
+            ->assertSee('data-alert-bell', false);
+    }
+
+    /** NAV-1 */
+    public function test_nav_1_an_item_shows_only_when_its_route_exists(): void
+    {
+        config()->set('navigation.groups.info', [
+            ...config('navigation.groups.info'),
+            ['key' => 'news', 'route' => 'not-built-yet', 'icon' => 'newspaper', 'active' => ['not-built-yet']],
+        ]);
+        $user = User::factory()->create();
+
+        $this->actingAs($user)->get(route('home'))
+            ->assertDontSee('not-built-yet', false);
+
+        Route::middleware(['web', 'auth'])->get('/not-built-yet', fn () => 'later')->name('not-built-yet');
+        app('router')->getRoutes()->refreshNameLookups();
+
+        $this->actingAs($user)->get(route('home'))
+            ->assertSee('/not-built-yet', false);
     }
 
     /** NAV-1 */

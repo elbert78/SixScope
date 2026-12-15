@@ -1,6 +1,6 @@
 @use('App\Support\Format')
 @use('Illuminate\Support\Facades\Route')
-{{-- Card grid (OV-1, OV-2). Later phases add Heatmap, Portfolio and News cards here; unbuilt cards never render. --}}
+{{-- Card grid (OV-1, OV-2). Cards for features whose route does not exist never render. --}}
 <div class="space-y-6">
     @if (! $hasData)
         <x-empty-state>{{ __('home.market_unavailable') }}</x-empty-state>
@@ -166,5 +166,73 @@
                 <p class="mt-2 text-xs text-subtle">{{ __('home.upcoming_more', ['count' => $upcoming->count() - \App\Livewire\Home::UPCOMING_LIMIT]) }}</p>
             @endif
         </x-card>
+
+        @if (Route::has('markets'))
+            <x-card class="col-span-2" data-card="heatmap">
+                <div class="mb-4 flex items-center justify-between gap-3">
+                    <h2 class="text-base font-semibold text-white">{{ __('home.heatmap') }}</h2>
+                    <a href="{{ route('markets') }}" wire:navigate class="text-xs font-medium text-accent hover:underline">{{ __('home.view_all') }}</a>
+                </div>
+                @if ($heatmap === [])
+                    <p class="text-sm text-muted" data-empty-heatmap>{{ __('home.heatmap_empty') }}</p>
+                @else
+                    <div class="flex flex-wrap gap-1" data-heatmap>
+                        @foreach ($heatmap as $sector)
+                            <a href="{{ route('markets') }}" wire:navigate class="flex min-h-16 min-w-24 flex-col justify-between rounded-lg p-2 text-xs text-white hover:brightness-125" style="flex-grow: {{ max(1, (int) round($sector['market_cap'] / 1e12)) }}; {{ $sector['style'] }}" data-sector="{{ $sector['sector'] ?? '' }}" title="{{ $sector['sector'] }} {{ Format::percent($sector['change'], true) }}">
+                                <span class="truncate font-semibold">{{ $sector['sector'] ?? '-' }}</span>
+                                <span>{{ Format::percent($sector['change'], true) }}</span>
+                            </a>
+                        @endforeach
+                    </div>
+                    <p class="mt-3 text-xs text-subtle">{{ __('home.heatmap_legend') }}</p>
+                @endif
+            </x-card>
+        @endif
+
+        <x-card class="col-span-2" data-card="news">
+            <div class="mb-4 flex items-center justify-between gap-3">
+                <h2 class="text-base font-semibold text-white">{{ __('home.news') }}</h2>
+                @if (Route::has('news'))
+                    <a href="{{ route('news') }}" wire:navigate class="text-xs font-medium text-accent hover:underline">{{ __('home.view_all') }}</a>
+                @endif
+            </div>
+            @forelse ($news as $item)
+                <x-news-item :item="$item" compact class="border-t border-navy-700 first:border-t-0" />
+            @empty
+                <p class="text-sm text-muted" data-empty-news>{{ __('home.news_empty') }}</p>
+            @endforelse
+        </x-card>
+
+        @if (Route::has('portfolio'))
+            <x-card data-card="portfolio">
+                <div class="mb-4 flex items-center justify-between gap-3">
+                    <h2 class="text-base font-semibold text-white">{{ __('home.portfolio') }}</h2>
+                    <a href="{{ route('portfolio') }}" wire:navigate class="text-xs font-medium text-accent hover:underline">{{ __('home.view_all') }}</a>
+                </div>
+                @if ($portfolioTotals === null)
+                    <x-empty-state class="!py-6" data-empty-portfolio>
+                        <p>{{ __('home.portfolio_empty') }}</p>
+                        <a href="{{ route('portfolio') }}" wire:navigate class="btn mt-3">{{ __('home.portfolio_start') }}</a>
+                    </x-empty-state>
+                @else
+                    <p class="text-xs text-muted">{{ __('home.portfolio_market_value') }}</p>
+                    <p class="text-2xl font-bold" data-portfolio="market-value">{{ Format::rupiah($portfolioTotals['market_value']) }}</p>
+                    <dl class="mt-4 space-y-2 text-sm">
+                        <div class="flex items-center justify-between gap-3" data-portfolio="today">
+                            <dt class="text-muted">{{ __('home.portfolio_today') }}</dt>
+                            <dd><x-change :value="$portfolioTotals['today_change']" type="rupiah" /> (<x-change :value="$portfolioTotals['today_change_percent']" />)</dd>
+                        </div>
+                        <div class="flex items-center justify-between gap-3" data-portfolio="unrealized">
+                            <dt class="text-muted">{{ __('home.portfolio_unrealized') }}</dt>
+                            <dd><x-change :value="$portfolioTotals['unrealized']" type="rupiah" /></dd>
+                        </div>
+                        <div class="flex items-center justify-between gap-3" data-portfolio="total-return">
+                            <dt class="text-muted">{{ __('home.portfolio_total_return') }}</dt>
+                            <dd><x-change :value="$portfolioTotals['total_return']" type="rupiah" /></dd>
+                        </div>
+                    </dl>
+                @endif
+            </x-card>
+        @endif
     </div>
 </div>

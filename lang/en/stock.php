@@ -2,6 +2,10 @@
 
 return [
     'compare_with' => 'Compare with…',
+    'add_alert' => 'Add alert',
+    'news' => [
+        'empty' => 'No news tagged with :ticker yet.',
+    ],
     'about' => 'About the company',
     'no_description' => 'No description available.',
     'key_stats' => 'Key stats',
@@ -18,6 +22,7 @@ return [
         'ownership' => 'Ownership',
         'dividends' => 'Dividends',
         'technical' => 'Technical analysis',
+        'news' => 'News',
     ],
     'valuation' => [
         'intro' => 'How the stock is valued against its Peer Group (stocks in the same industry, or sector when the industry is small) and against its own history.',

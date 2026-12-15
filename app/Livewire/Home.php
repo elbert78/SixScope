@@ -8,6 +8,9 @@ use App\Models\MarketIndex;
 use App\Models\Stock;
 use App\Models\TradingDay;
 use App\Services\MarketData\TradingCalendar;
+use App\Services\Markets\MarketOverviewService;
+use App\Services\News\NewsQuery;
+use App\Services\Portfolio\PortfolioCalculator;
 use App\Support\StockScreen;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Collection;
@@ -27,6 +30,14 @@ class Home extends Component
     public const UPCOMING_DAYS = 7;
 
     public const UPCOMING_LIMIT = 10;
+
+    public const NEWS_LIMIT = 6;
+
+    /** Sectors drawn on the Overview heatmap (the largest by market cap). */
+    public const HEATMAP_SECTORS = 12;
+
+    /** Change % at which a heatmap tile reaches its strongest colour. */
+    public const FULL_COLOUR_AT = 3.0;
 
     /**
      * Advancers, decliners and unchanged across active stocks that have a price and a previous close.
@@ -111,7 +122,46 @@ class Home extends Component
             ->values();
     }
 
-    public function render(TradingCalendar $calendar)
+    /**
+     * The largest sectors with their market cap weighted change, for the compact heatmap.
+     *
+     * @return list<array{sector: string|null, market_cap: float, change: float|null, style: string}>
+     */
+    protected function heatmap(MarketOverviewService $markets): array
+    {
+        return collect($markets->heatmap())
+            ->filter(fn (array $sector): bool => $sector['market_cap'] > 0)
+            ->take(self::HEATMAP_SECTORS)
+            ->map(function (array $sector): array {
+                $weighted = collect($sector['stocks'])->filter(fn (array $stock): bool => ($stock['market_cap'] ?? 0) > 0 && $stock['change_percent'] !== null);
+                $weight = (float) $weighted->sum('market_cap');
+                $change = $weight > 0 ? $weighted->sum(fn (array $stock): float => $stock['market_cap'] * $stock['change_percent']) / $weight : null;
+
+                return [
+                    'sector' => $sector['sector'],
+                    'market_cap' => $sector['market_cap'],
+                    'change' => $change,
+                    'style' => $this->tileStyle($change),
+                ];
+            })->values()->all();
+    }
+
+    /**
+     * Tile colour from the change: positive or negative token mixed into the card surface, stronger for bigger moves.
+     */
+    protected function tileStyle(?float $change): string
+    {
+        if ($change === null || round($change, 2) == 0.0) {
+            return 'background-color: var(--color-navy-600)';
+        }
+
+        $strength = (int) round(25 + min(abs($change) / self::FULL_COLOUR_AT, 1) * 60);
+        $token = $change > 0 ? 'positive' : 'negative';
+
+        return "background-color: color-mix(in oklab, var(--color-{$token}) {$strength}%, var(--color-navy-900))";
+    }
+
+    public function render(TradingCalendar $calendar, MarketOverviewService $markets, NewsQuery $news, PortfolioCalculator $portfolios)
     {
         $indices = MarketIndex::query()
             ->whereNotNull('value')
@@ -130,6 +180,9 @@ class Home extends Component
             'movers' => $movers,
             'watchlist' => $watchlist,
             'upcoming' => $this->upcoming($calendar),
+            'news' => $news->latest(self::NEWS_LIMIT, Auth::user()),
+            'heatmap' => $this->heatmap($markets),
+            'portfolioTotals' => Auth::user()->portfolios()->exists() ? $portfolios->totalsForUser(Auth::user()) : null,
             'stocksAsOf' => Stock::query()->active()->max('as_of'),
             'hasData' => $breadth['total'] > 0 || $indices->isNotEmpty(),
         ])->layout('components.layouts.app', [

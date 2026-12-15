@@ -2,6 +2,10 @@
 
 return [
     'compare_with' => 'Bandingkan dengan…',
+    'add_alert' => 'Tambah peringatan',
+    'news' => [
+        'empty' => 'Belum ada berita yang menyebut :ticker.',
+    ],
     'about' => 'Tentang perusahaan',
     'no_description' => 'Deskripsi tidak tersedia.',
     'key_stats' => 'Statistik utama',
@@ -18,6 +22,7 @@ return [
         'ownership' => 'Kepemilikan',
         'dividends' => 'Dividen',
         'technical' => 'Analisis teknikal',
+        'news' => 'Berita',
     ],
     'valuation' => [
         'intro' => 'Bagaimana saham ini dinilai dibandingkan kelompok pembanding (saham di industri yang sama, atau sektor bila industrinya kecil) dan riwayatnya sendiri.',

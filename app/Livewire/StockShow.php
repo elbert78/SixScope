@@ -6,20 +6,27 @@ use App\Enums\CorporateEventType;
 use App\Models\CorporateEvent;
 use App\Models\Stock;
 use App\Services\MarketData\TradingCalendar;
+use App\Services\News\NewsQuery;
 use App\Services\Valuation\ValuationService;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 use Livewire\Attributes\Url;
 use Livewire\Component;
+use Livewire\WithPagination;
 
 /**
  * The Stock page (STK-1..9): a header and tabs. Only the active tab loads its data.
  */
 class StockShow extends Component
 {
-    /** Tab keys, in display order. The News tab (STK-10, phase 3) is added here and in the view's panel switch. */
-    public const TABS = ['overview', 'valuation', 'financials', 'ownership', 'dividends', 'technical'];
+    use WithPagination;
+
+    /** Tab keys, in display order. */
+    public const TABS = ['overview', 'valuation', 'financials', 'ownership', 'dividends', 'technical', 'news'];
+
+    /** News items per page on the News tab (STK-10). */
+    public const NEWS_PER_PAGE = 20;
 
     /** Years of dividend history shown (STK-9). */
     public const DIVIDEND_YEARS = 5;
@@ -176,7 +183,7 @@ class StockShow extends Component
         return Str::headline($item);
     }
 
-    public function render(ValuationService $valuation, TradingCalendar $calendar)
+    public function render(ValuationService $valuation, TradingCalendar $calendar, NewsQuery $newsQuery)
     {
         $tab = in_array($this->tab, self::TABS, true) ? $this->tab : 'overview';
 
@@ -188,6 +195,7 @@ class StockShow extends Component
             'ownership' => ['ownership' => $this->stock->ownership],
             'dividends' => ['dividends' => $this->dividends($calendar)],
             'technical' => ['tradingView' => $this->tradingViewConfig()],
+            'news' => ['news' => $newsQuery->forStock($this->stock, self::NEWS_PER_PAGE)],
             default => [],
         };
 

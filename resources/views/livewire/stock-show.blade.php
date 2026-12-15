@@ -30,6 +30,9 @@
             <div class="flex flex-wrap items-center gap-2">
                 <livewire:watchlist-button :stock="$stock" />
                 <a href="{{ route('compare', ['symbols' => $stock->ticker]) }}" wire:navigate class="btn-secondary">{{ __('stock.compare_with') }}</a>
+                @if (\Illuminate\Support\Facades\Route::has('alerts'))
+                    <a href="{{ route('alerts', ['ticker' => $stock->ticker]) }}" wire:navigate class="btn-secondary" data-add-alert>{{ __('stock.add_alert') }}</a>
+                @endif
             </div>
         </div>
     </x-card>
@@ -50,7 +53,6 @@
                 ])
             >{{ __('stock.tabs.'.$tabKey) }}</button>
         @endforeach
-        {{-- News tab (STK-10, step 3B): add 'news' to StockShow::TABS, a `stock.tabs.news` label, and a `news` case below. --}}
     </nav>
 
     <div role="tabpanel" data-tab-panel="{{ $activeTab }}" class="space-y-6">
@@ -70,7 +72,9 @@
             @case('technical')
                 @include('livewire.stock.technical')
                 @break
-            {{-- @case('news') @include('livewire.stock.news') @break (STK-10, step 3B) --}}
+            @case('news')
+                @include('livewire.stock.news')
+                @break
             @default
                 @include('livewire.stock.overview')
         @endswitch
