@@ -1,4 +1,6 @@
 import {
+    BarController,
+    BarElement,
     CategoryScale,
     Chart,
     Filler,
@@ -10,7 +12,7 @@ import {
     Tooltip,
 } from 'chart.js';
 
-Chart.register(CategoryScale, LinearScale, LineController, LineElement, PointElement, Filler, Tooltip, Legend);
+Chart.register(BarController, BarElement, CategoryScale, LinearScale, LineController, LineElement, PointElement, Filler, Tooltip, Legend);
 
 // Token hex values from resources/css/app.css (DES-5).
 const COLORS = {
@@ -24,6 +26,10 @@ const COLORS = {
 
 // Follows the page language set by the SetLocale middleware.
 const locale = () => ((document.documentElement.lang || 'en').startsWith('id') ? 'id-ID' : 'en-US');
+
+// Candle colours come from the `positive` and `negative` tokens (CSS variables), falling back to their app.css values.
+const cssColor = (name, fallback) =>
+    getComputedStyle(document.documentElement).getPropertyValue(name).trim() || fallback;
 
 const formatRupiah = (value) => 'Rp ' + Math.round(value).toLocaleString(locale());
 const formatIndex = (value) => value.toLocaleString(locale(), { minimumFractionDigits: 1, maximumFractionDigits: 1 });
@@ -58,18 +64,123 @@ const areaFill = (color) => (context) => {
     return gradient;
 };
 
+// Candlesticks (CHART-2): a thin wick bar [low, high] under a body bar [min(open, close), max(open, close)],
+// both on a category axis with `grouped: false` so they overlap. Weekends and holidays leave no gaps.
+function buildCandlestickConfig(payload, format) {
+    const candles = payload.candles;
+    const up = cssColor('--color-positive', '#3ddc6b');
+    const down = cssColor('--color-negative', '#f87171');
+    const colorOf = (context) => {
+        const candle = candles[context.dataIndex];
+        return candle && candle.close >= candle.open ? up : down;
+    };
+    const low = Math.min(...candles.map((candle) => candle.low));
+    const high = Math.max(...candles.map((candle) => candle.high));
+    const padding = (high - low || Math.abs(high) || 1) * 0.05;
+    const label = payload.datasets.find((dataset) => !dataset.reference)?.label ?? '';
+
+    return {
+        type: 'bar',
+        data: {
+            labels: payload.labels,
+            datasets: [
+                {
+                    label,
+                    data: candles.map((candle) => [candle.low, candle.high]),
+                    backgroundColor: colorOf,
+                    borderWidth: 0,
+                    grouped: false,
+                    barThickness: 2,
+                    minBarLength: 1,
+                    order: 2,
+                },
+                {
+                    label,
+                    data: candles.map((candle) => [Math.min(candle.open, candle.close), Math.max(candle.open, candle.close)]),
+                    backgroundColor: colorOf,
+                    borderWidth: 0,
+                    grouped: false,
+                    barPercentage: 0.8,
+                    categoryPercentage: 0.9,
+                    maxBarThickness: 14,
+                    minBarLength: 1,
+                    order: 1,
+                },
+            ],
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            animation: false,
+            interaction: { mode: 'index', intersect: false },
+            scales: {
+                x: {
+                    grid: { display: false },
+                    ticks: {
+                        color: COLORS.text,
+                        maxTicksLimit: 6,
+                        maxRotation: 0,
+                        callback(value) {
+                            return formatLabel(this.getLabelForValue(value), tickOptions(payload));
+                        },
+                    },
+                },
+                y: {
+                    beginAtZero: false,
+                    min: low - padding,
+                    max: high + padding,
+                    grid: { color: COLORS.grid },
+                    // Padded bounds are not round numbers, so don't print them as ticks.
+                    ticks: { color: COLORS.text, includeBounds: false, callback: (value) => format(value) },
+                },
+            },
+            plugins: {
+                legend: { display: false },
+                tooltip: {
+                    backgroundColor: COLORS.tooltipBg,
+                    borderColor: COLORS.tooltipBorder,
+                    borderWidth: 1,
+                    titleColor: COLORS.title,
+                    bodyColor: COLORS.body,
+                    // The wick and body overlap on one category: show a single set of values.
+                    displayColors: false,
+                    filter: (item) => item.datasetIndex === 1,
+                    callbacks: {
+                        title: (items) => formatLabel(items[0].label, FULL_DATE),
+                        label: (item) => {
+                            const candle = candles[item.dataIndex];
+                            return [
+                                'O ' + format(candle.open),
+                                'H ' + format(candle.high),
+                                'L ' + format(candle.low),
+                                'C ' + format(candle.close),
+                            ];
+                        },
+                    },
+                },
+            },
+        },
+    };
+}
+
 /**
  * Payload (built in PHP):
  *   { mode: 'price' | 'percent' | 'index' (rebased to 100), granularity?: 'daily' | 'intraday', range?: '1D' | ..., labels: [...],
- *     datasets: [{ label, color, data: [...], reference?: true }] }
+ *     datasets: [{ label, color, data: [...], reference?: true }],
+ *     type?: 'line' | 'candlestick', candles?: [{ date, open, high, low, close }] }
+ * A `candlestick` payload is drawn as candles from `candles`; anything else is a line chart.
  * A `reference` dataset (the previous close) is drawn dashed, without fill, and left out of tooltip and legend.
  */
 function buildConfig(payload) {
     const isPrice = payload.mode === 'price';
-    const format = { percent: formatPercent, index: formatIndex }[payload.mode] ?? formatRupiah;
+    const format = { percent: formatPercent, index: formatIndex }[payload.mode] ?? (payload.unit === 'points' ? formatIndex : formatRupiah);
     const series = payload.datasets.filter((dataset) => !dataset.reference);
     const single = series.length === 1;
     const intraday = payload.granularity === 'intraday';
+
+    if (payload.type === 'candlestick' && payload.candles?.length > 0) {
+        return buildCandlestickConfig(payload, format);
+    }
 
     return {
         type: 'line',

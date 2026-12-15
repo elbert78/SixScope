@@ -343,4 +343,115 @@ class PriceChartTest extends TestCase
     {
         $this->assertFalse(property_exists(StockShow::class, 'range'));
     }
+
+    /**
+     * @param  list<array{string, ?float, ?float, ?float, float}>  $rows  date, open, high, low, close
+     */
+    private function ohlc(Stock|MarketIndex $subject, array $rows): void
+    {
+        $model = $subject instanceof Stock ? StockPrice::class : IndexPrice::class;
+        $key = $subject instanceof Stock ? 'stock_id' : 'market_index_id';
+
+        $model::insert(array_map(fn (array $row) => [
+            $key => $subject->id, 'date' => $row[0], 'open' => $row[1], 'high' => $row[2], 'low' => $row[3], 'close' => $row[4],
+        ], $rows));
+    }
+
+    /** CHART-2 */
+    public function test_chart_2_one_month_draws_daily_candles_with_open_high_low_close(): void
+    {
+        $this->afterSession();
+        $stock = Stock::factory()->create();
+        $this->ohlc($stock, [
+            ['2026-12-10', 100, 110, 95, 105],
+            ['2026-12-11', 105, 108, 90, 92],
+        ]);
+
+        $chart = $this->chart($stock, '1M');
+
+        $this->assertSame('candlestick', $chart['payload']['type']);
+        $this->assertSame(['2026-12-10', '2026-12-11'], $chart['payload']['labels']);
+        $this->assertSame([105.0, 92.0], $chart['payload']['datasets'][0]['data']);
+        $this->assertSame([
+            ['date' => '2026-12-10', 'open' => 100.0, 'high' => 110.0, 'low' => 95.0, 'close' => 105.0],
+            ['date' => '2026-12-11', 'open' => 105.0, 'high' => 108.0, 'low' => 90.0, 'close' => 92.0],
+        ], $chart['payload']['candles']);
+        $this->assertTrue($chart['hasData']);
+        $this->assertEqualsWithDelta(-12.38, $chart['change'], 0.01);
+    }
+
+    /** CHART-2 */
+    public function test_chart_2_five_years_aggregates_candles_by_week(): void
+    {
+        $this->afterSession();
+        $stock = Stock::factory()->create();
+        $this->ohlc($stock, [
+            ['2021-12-08', 1, 1, 1, 1],
+            ['2026-12-01', 50, 52, 49, 51],
+            ['2026-12-02', 51, 60, 50, 58],
+            ['2026-12-03', 58, 59, 45, 46],
+            ['2026-12-04', 46, 48, 44, 47],
+            ['2026-12-08', 47, 70, 40, 65],
+        ]);
+
+        $chart = $this->chart($stock, '5Y');
+
+        $this->assertSame('5Y', $chart['active']);
+        $this->assertSame('candlestick', $chart['payload']['type']);
+        $this->assertSame([
+            ['date' => '2021-12-08', 'open' => 1.0, 'high' => 1.0, 'low' => 1.0, 'close' => 1.0],
+            ['date' => '2026-12-01', 'open' => 50.0, 'high' => 60.0, 'low' => 44.0, 'close' => 47.0],
+            ['date' => '2026-12-08', 'open' => 47.0, 'high' => 70.0, 'low' => 40.0, 'close' => 65.0],
+        ], $chart['payload']['candles']);
+        $this->assertSame(['2021-12-08', '2026-12-01', '2026-12-08'], $chart['payload']['labels']);
+    }
+
+    /** CHART-2 */
+    public function test_chart_2_missing_open_high_or_low_falls_back_to_the_close(): void
+    {
+        $this->afterSession();
+        $stock = Stock::factory()->create();
+        $this->ohlc($stock, [
+            ['2026-12-10', null, null, null, 100],
+            ['2026-12-11', null, 120, null, 110],
+        ]);
+
+        $candles = $this->chart($stock, '1M')['payload']['candles'];
+
+        $this->assertSame(['date' => '2026-12-10', 'open' => 100.0, 'high' => 100.0, 'low' => 100.0, 'close' => 100.0], $candles[0]);
+        $this->assertSame(['date' => '2026-12-11', 'open' => 110.0, 'high' => 120.0, 'low' => 110.0, 'close' => 110.0], $candles[1]);
+    }
+
+    /** CHART-2 */
+    public function test_chart_2_intraday_ranges_stay_line_charts(): void
+    {
+        $this->duringSession();
+        $stock = Stock::factory()->create();
+        $this->points($stock, ['2026-12-14 10:00', '2026-12-15 10:00', '2026-12-15 10:15']);
+        $this->dailyCloses($stock, 30);
+
+        foreach (['1D', '1W'] as $range) {
+            $payload = $this->chart($stock, $range)['payload'];
+
+            $this->assertSame('line', $payload['type']);
+            $this->assertSame([], $payload['candles']);
+        }
+    }
+
+    /** CHART-2 */
+    public function test_chart_2_index_charts_also_draw_candles_in_points(): void
+    {
+        $this->afterSession();
+        $index = MarketIndex::factory()->create();
+        $this->ohlc($index, [
+            ['2026-12-10', 7000, 7100, 6950, 7050],
+            ['2026-12-11', 7050, 7200, 7000, 7150],
+        ]);
+
+        $payload = $this->chart($index, '1M')['payload'];
+
+        $this->assertSame('candlestick', $payload['type']);
+        $this->assertSame('points', $payload['unit']);
+        $this->assertSame(7100.0, $payload['candles'][0]['high']);
+    }
 }

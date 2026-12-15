@@ -68,6 +68,7 @@ class PriceChartService
 
         $labels = [];
         $values = [];
+        $candles = [];
         $asOf = null;
         $previousClose = null;
         $change = null;
@@ -93,9 +94,16 @@ class PriceChartService
                 $query->where('date', '>=', PriceRange::start($active, $latest)->toDateString());
             }
 
-            $prices = $query->get(['date', 'close']);
-            $labels = $prices->map(fn ($price) => $price->date->toDateString())->all();
-            $values = $prices->pluck('close')->all();
+            $prices = $query->get(['date', 'open', 'high', 'low', 'close']);
+            $candles = $this->candles($prices->map(fn ($price) => [
+                'date' => $price->date->toDateString(),
+                'open' => $price->open === null ? null : (float) $price->open,
+                'high' => $price->high === null ? null : (float) $price->high,
+                'low' => $price->low === null ? null : (float) $price->low,
+                'close' => (float) $price->close,
+            ])->all(), $active === '5Y');
+            $labels = array_column($candles, 'date');
+            $values = array_column($candles, 'close');
             $asOf = $prices->isEmpty() ? null : CarbonImmutable::parse($prices->last()->date->toDateString(), TradingCalendar::TIMEZONE)->endOfDay();
             $change = $this->change($prices->first()?->close, $prices->last()?->close, $prices->count() >= 2);
         }
@@ -124,12 +132,60 @@ class PriceChartService
             'previousClose' => $previousClose,
             'payload' => [
                 'mode' => 'price',
+                'unit' => $subject instanceof Stock ? 'rupiah' : 'points',
                 'granularity' => in_array($active, ['1D', '1W'], true) ? 'intraday' : 'daily',
+                'type' => $candles === [] ? 'line' : 'candlestick',
                 'range' => $active,
                 'labels' => $labels,
                 'datasets' => $datasets,
+                'candles' => $candles,
             ],
         ];
+    }
+
+    /**
+     * Daily candles, or weekly ones (open = first open, high = max, low = min, close = last close, dated on the first Trading Day). A null open, high or low falls back to the close.
+     *
+     * @param  list<array{date: string, open: ?float, high: ?float, low: ?float, close: float}>  $rows  Ordered by date.
+     * @return list<array{date: string, open: float, high: float, low: float, close: float}>
+     */
+    private function candles(array $rows, bool $weekly): array
+    {
+        $candles = [];
+        $weeks = [];
+
+        foreach ($rows as $row) {
+            $open = $row['open'] ?? $row['close'];
+            $high = $row['high'] ?? $row['close'];
+            $low = $row['low'] ?? $row['close'];
+            $candle = [
+                'date' => $row['date'],
+                'open' => $open,
+                'high' => max($high, $open, $row['close']),
+                'low' => min($low, $open, $row['close']),
+                'close' => $row['close'],
+            ];
+
+            if (! $weekly) {
+                $candles[] = $candle;
+
+                continue;
+            }
+
+            $week = CarbonImmutable::parse($row['date'])->startOfWeek()->toDateString();
+
+            if (! isset($weeks[$week])) {
+                $weeks[$week] = $candle;
+
+                continue;
+            }
+
+            $weeks[$week]['high'] = max($weeks[$week]['high'], $candle['high']);
+            $weeks[$week]['low'] = min($weeks[$week]['low'], $candle['low']);
+            $weeks[$week]['close'] = $candle['close'];
+        }
+
+        return $weekly ? array_values($weeks) : $candles;
     }
 
     /**
