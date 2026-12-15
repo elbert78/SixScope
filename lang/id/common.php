@@ -13,4 +13,8 @@ return [
     'previous' => 'Sebelumnya',
     'next' => 'Berikutnya',
     'page_of' => 'Halaman :page dari :last',
+    'stock' => 'Saham',
+    'save' => 'Simpan',
+    'edit' => 'Ubah',
+    'delete' => 'Hapus',
 ];

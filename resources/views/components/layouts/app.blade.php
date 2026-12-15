@@ -178,11 +178,8 @@
                     <livewire:global-search />
                 </div>
 
-                {{-- Phase 4 hook: the alert bell with an unread count renders once the `alerts` route exists. --}}
                 @if (Route::has('alerts'))
-                    <a href="{{ route('alerts') }}" wire:navigate data-alert-bell class="relative rounded-full border border-navy-700 bg-navy-900 p-2.5 text-muted transition hover:text-white" aria-label="{{ __('nav.items.alerts') }}">
-                        <x-icon name="bell" />
-                    </a>
+                    <livewire:notification-bell />
                 @endif
 
                 <div class="relative border-l border-navy-700 pl-6" x-data="{ menu: false }" @click.outside="menu = false" @keydown.escape="menu = false" data-user-menu>

@@ -13,4 +13,8 @@ return [
     'previous' => 'Previous',
     'next' => 'Next',
     'page_of' => 'Page :page of :last',
+    'stock' => 'Stock',
+    'save' => 'Save',
+    'edit' => 'Edit',
+    'delete' => 'Delete',
 ];
