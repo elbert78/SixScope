@@ -5,6 +5,7 @@ namespace App\Services\MarketData;
 use App\Models\MarketIndex;
 use App\Models\Stock;
 use App\Models\SyncRun;
+use App\Services\Alerts\AlertEvaluator;
 use App\Services\StockData\QuoteProvider;
 use Illuminate\Support\Facades\DB;
 
@@ -16,6 +17,7 @@ class QuoteSyncService
     public function __construct(
         private readonly QuoteProvider $provider,
         private readonly QuoteRecorder $recorder,
+        private readonly AlertEvaluator $alerts,
     ) {}
 
     /**
@@ -56,5 +58,8 @@ class QuoteSyncService
                 }
             });
         }
+
+        // ALT-2: check Alerts after every Quote sync (batches kept from a failed run are not evaluated).
+        $this->alerts->evaluateAfterQuoteSync();
     }
 }

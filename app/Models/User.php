@@ -51,6 +51,16 @@ class User extends Authenticatable
         return $this->belongsToMany(Stock::class, 'watchlist_items')->withTimestamps();
     }
 
+    public function portfolios(): HasMany
+    {
+        return $this->hasMany(Portfolio::class);
+    }
+
+    public function alerts(): HasMany
+    {
+        return $this->hasMany(Alert::class);
+    }
+
     public function savedScreens(): HasMany
     {
         return $this->hasMany(SavedScreen::class);

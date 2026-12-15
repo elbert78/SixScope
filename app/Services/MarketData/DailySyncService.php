@@ -11,6 +11,7 @@ use App\Models\Stock;
 use App\Models\StockPrice;
 use App\Models\SyncRun;
 use App\Models\TradingDay;
+use App\Services\Portfolio\ExpectedDividendService;
 use App\Services\StockData\PriceHistory;
 use App\Services\StockData\PriceHistoryProvider;
 use Carbon\CarbonImmutable;
@@ -30,6 +31,7 @@ class DailySyncService
     public function __construct(
         private readonly PriceHistoryProvider $provider,
         private readonly TradingCalendar $calendar,
+        private readonly ExpectedDividendService $expectedDividends,
     ) {}
 
     /**
@@ -92,6 +94,7 @@ class DailySyncService
         }
 
         $this->pruneIntradayPoints($today);
+        $this->expectedDividends->syncAll();
     }
 
     private function latestDate(?string $date): ?string
