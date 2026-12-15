@@ -4,7 +4,8 @@ return [
 
     // Yahoo Finance (unofficial, keyless) is the only price provider.
     'yahoo' => [
-        'user_agent' => env('YAHOO_USER_AGENT', 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36'),
+        // Keep this short: Yahoo answers 429 to full browser user-agent strings and to custom ones (checked 2026-12-15).
+        'user_agent' => env('YAHOO_USER_AGENT', 'Mozilla/5.0'),
         // Pause between outbound requests, in milliseconds (skipped when 0).
         'throttle_ms' => (int) env('YAHOO_THROTTLE_MS', 1000),
         'timeout' => (int) env('YAHOO_TIMEOUT', 15),

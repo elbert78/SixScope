@@ -63,6 +63,10 @@ class QuoteSyncTest extends TestCase
                 && $request->header('Cookie')[0] === 'A3=d=test'
                 && ($request->data()['crumb'] ?? null) === 'crumb123';
         });
+
+        // Yahoo sets no session cookie when the cookie request asks for JSON (checked 2026-12-15).
+        Http::assertSent(fn (Request $request) => str_contains($request->url(), 'fc.yahoo.com')
+            && ! str_contains($request->header('Accept')[0] ?? '', 'application/json'));
     }
 
     public function test_src_1_waits_at_least_the_throttle_between_requests(): void

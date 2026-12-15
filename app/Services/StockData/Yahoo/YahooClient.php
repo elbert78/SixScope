@@ -137,8 +137,7 @@ class YahooClient
     private function request(): PendingRequest
     {
         return Http::withUserAgent((string) config('stockdata.yahoo.user_agent'))
-            ->timeout((int) config('stockdata.yahoo.timeout', 15))
-            ->acceptJson();
+            ->timeout((int) config('stockdata.yahoo.timeout', 15));
     }
 
     private function throttle(): void
