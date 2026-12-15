@@ -34,8 +34,8 @@ return [
     'invite' => 'Ask a SixScope administrator for an invitation. Use the link to set your password.',
     'questions' => 'Common questions',
     'answers' => [
-        'Can I save a filter?' => 'Yes. Sign in, set your filters and name your screen. Choose Save screen to use those filters again.',
-        'How recent are the prices?' => 'SixScope uses delayed quotes. Check the time beside each quote to see when it was last updated.',
-        'Can I trade on SixScope?' => 'SixScope is for research. You need a brokerage account to place an order.',
+        'save' => ['Can I save a filter?', 'Yes. Sign in, set your filters and name your screen. Choose Save screen to use those filters again.'],
+        'prices' => ['How recent are the prices?', 'SixScope uses delayed quotes. Check the time beside each quote to see when it was last updated.'],
+        'trade' => ['Can I trade on SixScope?', 'SixScope is for research. You need a brokerage account to place an order.'],
     ],
 ];

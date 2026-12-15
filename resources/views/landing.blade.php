@@ -36,7 +36,7 @@
                     <a class="hover:text-accent" href="#{{ $section }}">{{ __('landing.'.$section) }}</a>
                 @endforeach
             </nav>
-            <a class="btn-secondary border-white/35 bg-transparent py-2.5" href="{{ route('login') }}">
+            <a class="btn-secondary border-muted/50 bg-transparent py-2.5" href="{{ route('login') }}">
                 {{ __('landing.login') }}
                 <svg aria-hidden="true" class="size-4" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 16 16 4M5 4h11v11"/></svg>
             </a>
@@ -62,7 +62,7 @@
         </div>
     </div>
     <main>
-        <section id="features" aria-label="{{ __('landing.features') }}" class="border-b border-white/10 bg-linear-to-b from-navy-950 to-navy-900/60">
+        <section id="features" aria-label="{{ __('landing.features') }}" class="border-b border-line bg-linear-to-b from-navy-950 to-navy-900/60">
             <div class="landing-container grid grid-cols-2 gap-y-8 py-10 lg:grid-cols-4 lg:divide-x lg:divide-white/10 lg:py-12">
                 @foreach (__('landing.tools') as $icon => [$title, $description])
                     <div class="pr-2 sm:pr-4 lg:px-8 lg:first:pl-0 lg:last:pr-0">
@@ -147,7 +147,7 @@
         <section id="faq" class="landing-container grid gap-6 pb-14 lg:grid-cols-[1fr_2fr] lg:pb-20">
             <h2 class="text-3xl font-semibold tracking-tight lg:pt-4">{{ __('landing.questions') }}</h2>
             <div class="border-b border-line-strong">
-                @foreach (__('landing.answers') as $question => $answer)
+                @foreach (__('landing.answers') as [$question, $answer])
                     <details class="group border-t border-line-strong py-5" @if ($loop->first) open @endif>
                         <summary class="flex cursor-pointer list-none items-center justify-between gap-4 font-medium hover:text-accent">{{ $question }} <x-icon name="chevron-down" class="size-5 shrink-0 text-accent group-open:rotate-180"/></summary>
                         <p class="mt-3 max-w-2xl leading-relaxed text-muted">{{ $answer }}</p>

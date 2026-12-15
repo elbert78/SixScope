@@ -34,8 +34,8 @@ return [
     'invite' => 'Minta undangan kepada administrator SixScope. Buka tautan di undangan untuk membuat kata sandi.',
     'questions' => 'Pertanyaan umum',
     'answers' => [
-        'Bisakah saya menyimpan filter?' => 'Ya. Masuk dan simpan filter di penyaring saham. Beri nama agar Anda bisa menggunakannya lagi.',
-        'Seberapa baru data harga saham?' => 'SixScope menampilkan harga dengan jeda waktu. Lihat waktu pembaruan di samping harga saham.',
-        'Apakah saya bisa bertransaksi di SixScope?' => 'SixScope adalah alat riset. Anda perlu rekening sekuritas untuk bertransaksi.',
+        'save' => ['Bisakah saya menyimpan filter?', 'Ya. Masuk dan simpan filter di penyaring saham. Beri nama agar Anda bisa menggunakannya lagi.'],
+        'prices' => ['Seberapa baru data harga saham?', 'SixScope menampilkan harga dengan jeda waktu. Lihat waktu pembaruan di samping harga saham.'],
+        'trade' => ['Apakah saya bisa bertransaksi di SixScope?', 'SixScope adalah alat riset. Anda perlu rekening sekuritas untuk bertransaksi.'],
     ],
 ];
