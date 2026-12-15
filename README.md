@@ -8,6 +8,8 @@ A web-based stock screener for the Indonesia Stock Exchange (IDX), built with La
 
 Domain vocabulary lives in [GLOSSARY.md](GLOSSARY.md).
 
+> **SixScope v2 is specified in [docs/PRD.md](docs/PRD.md).** That PRD supersedes the Software Technical Documentation below (sections 1–7). The sections below describe v1 and will be updated as each v2 phase ships.
+
 ## Getting Started
 
 ```sh
