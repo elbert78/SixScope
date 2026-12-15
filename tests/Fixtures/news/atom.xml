@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom" xmlns:media="http://search.yahoo.com/mrss/">
+  <title>Synthetic Atom feed</title>
+  <link rel="self" href="https://example.test/atom.xml"/>
+  <updated>2026-12-15T13:00:00+07:00</updated>
+  <entry>
+    <title type="html">BBCA &amp;amp; BBRI lead gains</title>
+    <link rel="self" href="https://example.test/self/1"/>
+    <link rel="alternate" href="https://example.test/news/bbca-bbri?utm_source=atom#top"/>
+    <id>tag:example.test,2026:1</id>
+    <published>2026-12-15T06:30:00Z</published>
+    <updated>2026-12-15T07:00:00Z</updated>
+    <summary type="html">&lt;p&gt;Shares of &lt;b&gt;BBCA&lt;/b&gt; rose&amp;nbsp;2%.&lt;/p&gt;</summary>
+    <media:thumbnail url="https://example.test/img.jpg"/>
+  </entry>
+  <entry>
+    <title>Entry without summary</title>
+    <link href="https://example.test/news/no-summary"/>
+    <id>tag:example.test,2026:2</id>
+    <updated>2026-12-15T12:00:00+07:00</updated>
+  </entry>
+  <entry>
+    <title>Entry without a link</title>
+    <id>tag:example.test,2026:3</id>
+    <updated>2026-12-15T12:00:00+07:00</updated>
+  </entry>
+</feed>

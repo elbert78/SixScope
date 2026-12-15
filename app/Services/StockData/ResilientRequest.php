@@ -19,12 +19,13 @@ class ResilientRequest
     /**
      * @param  Closure(): Response  $attempt
      * @param  list<int>  $allowStatuses  non-2xx statuses the caller handles itself
+     * @param  list<int|float>|null  $backoffSeconds  retry delays, defaulting to config('stockdata.backoff_seconds')
      *
      * @throws StockDataUnavailableException
      */
-    public function send(Closure $attempt, string $label, array $allowStatuses = []): Response
+    public function send(Closure $attempt, string $label, array $allowStatuses = [], ?array $backoffSeconds = null): Response
     {
-        $delays = array_values((array) config('stockdata.backoff_seconds', [60, 300, 900]));
+        $delays = array_values($backoffSeconds ?? (array) config('stockdata.backoff_seconds', [60, 300, 900]));
 
         for ($try = 0; ; $try++) {
             $failure = null;

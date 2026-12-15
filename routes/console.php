@@ -39,3 +39,7 @@ Schedule::command('fundamentals:sync')
     ->timezone($timezone)
     ->when($isTradingDay)
     ->withoutOverlapping(240);
+
+// News: every 15 minutes, all day, including weekends and holidays (NEWS-1).
+// A run is at most 5 feeds x (15 s timeout + one 60 s backoff + 15 s retry), so the overlap lock outlives it.
+Schedule::command('news:sync')->everyFifteenMinutes()->withoutOverlapping(10);

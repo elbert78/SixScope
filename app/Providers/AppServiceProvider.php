@@ -2,6 +2,8 @@
 
 namespace App\Providers;
 
+use App\Services\News\NewsFeedSource;
+use App\Services\News\RssNewsFeedSource;
 use App\Services\StockData\FundamentalsProvider;
 use App\Services\StockData\GithubTradingCalendarSource;
 use App\Services\StockData\GithubUniverseSource;
@@ -37,6 +39,7 @@ class AppServiceProvider extends ServiceProvider
         $this->app->singleton(FundamentalsProvider::class, YahooFundamentalsProvider::class);
         $this->app->singleton(UniverseSource::class, GithubUniverseSource::class);
         $this->app->singleton(TradingCalendarSource::class, GithubTradingCalendarSource::class);
+        $this->app->singleton(NewsFeedSource::class, RssNewsFeedSource::class);
     }
 
     /**

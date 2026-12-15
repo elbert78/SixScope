@@ -94,6 +94,11 @@ class Stock extends Model
         return $this->industry !== null && str_contains(mb_strtolower($this->industry), 'bank');
     }
 
+    public function newsItems(): BelongsToMany
+    {
+        return $this->belongsToMany(NewsItem::class, 'news_item_stock')->withPivot('matched_on');
+    }
+
     public function corporateEvents(): HasMany
     {
         return $this->hasMany(CorporateEvent::class);

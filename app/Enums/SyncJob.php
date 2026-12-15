@@ -12,4 +12,5 @@ enum SyncJob: string
     case Quotes = 'quotes:sync';
     case DailyPrices = 'prices:sync-daily';
     case Fundamentals = 'fundamentals:sync';
+    case News = 'news:sync';
 }

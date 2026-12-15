@@ -46,9 +46,12 @@ class SyncRunRecorder
         ]);
     }
 
+    /**
+     * A job may leave a note in $run->error while still succeeding (the News sync lists feeds that failed).
+     */
     private function finish(SyncRun $run, SyncStatus $status, ?string $error = null): SyncRun
     {
-        $run->forceFill(['status' => $status, 'finished_at' => now(), 'error' => $error])->save();
+        $run->forceFill(['status' => $status, 'finished_at' => now(), 'error' => $error ?? $run->error])->save();
 
         return $run;
     }
