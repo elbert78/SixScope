@@ -320,7 +320,7 @@ class PriceChartTest extends TestCase
         $this->afterSession();
 
         Livewire::test(PriceChart::class, ['subject' => Stock::factory()->create()])
-            ->assertSee('Price history is not available for this stock yet.')
+            ->assertSee('Price history is not available yet.')
             ->assertViewHas('chart', fn ($chart) => $chart['hasData'] === false);
     }
 
