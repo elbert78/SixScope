@@ -125,6 +125,7 @@ The layout follows the owner's reference design: a fixed left sidebar, a top bar
 - DATA-12. When a provider fails or returns HTTP 429, the sync must keep the previous data, back off (1 min, 5 min, 15 min, then skip until the next scheduled run), and record the failure for the Admin sync-status page.
 - DATA-13. Remove `DemoStockDataProvider`. Yahoo becomes the only and default price provider. Tests use recorded Yahoo responses through `Http::fake` and never call the network.
 - DATA-14. `composer run dev` must also run the scheduler so syncs happen in dev without a separate command.
+- DATA-15. Each Quote sync must also store one Intraday Point (price, cumulative volume, As Of time) per stock and per index. Intraday Points older than 5 Trading Days are deleted after the daily sync.
 
 ### 5.4 Overview page (phase 1, completed in phase 4)
 
@@ -132,7 +133,7 @@ The Overview page shows these cards:
 
 | Card | Content | Phase |
 | --- | --- | --- |
-| Index | IHSG chart (TradingView widget) with the LQ45 level and change | 1 |
+| Index | IHSG chart (SixScope chart, today and 1M) with the IHSG and LQ45 levels and changes | 1 |
 | Breadth | Advancers, decliners, and unchanged counts across the Universe | 1 |
 | Movers | Top 5 gainers, top 5 losers, and top 5 most active by traded value | 1 |
 | Watchlist | Up to 8 Watchlist stocks with price and Price Change | 1 |
@@ -146,7 +147,7 @@ The Overview page shows these cards:
 
 ### 5.5 Markets page (phase 4)
 
-- MKT-1. Show index cards for IHSG and LQ45 with an Advanced Chart widget for the selected index.
+- MKT-1. Show index cards for IHSG and LQ45 with a SixScope Price Chart (CHART-1) for the selected index.
 - MKT-2. Show a sector heatmap. Each tile is one stock, grouped by sector, sized by Market Cap, and colored by today's Price Change. Clicking a tile opens the Stock page. SixScope renders the heatmap from its own Quote data so it does not depend on TradingView IDX support.
 - MKT-3. Show a sector table: each sector's market-cap-weighted Price Change, Advancers and Decliners, and median P/E and PBV.
 - MKT-4. Show the top 10 by traded value and by volume relative to the 3-month average volume.
@@ -156,7 +157,8 @@ The Overview page shows these cards:
 The Stock page has a header and five tabs.
 
 - STK-1. The header must show the ticker, name, sector, industry, LQ45 badge, price, Price Change, As Of time, the Watchlist button, and an "Add alert" button.
-- STK-2. **Overview tab.** Show the TradingView Advanced Chart widget for `IDX:{TICKER}`. When phase 0 shows that IDX symbols do not render, show a Chart.js OHLC chart built from stored daily bars with ranges 1M, 3M, 6M, 1Y, and 5Y. Below the chart, show the key stats grid (STK-3) and the company description.
+- STK-2. **Overview tab.** Show the SixScope Price Chart (CHART-1) for the stock. Below the chart, show the key stats grid (STK-3) and the company description.
+- STK-2a. **Technical analysis tab.** Show the TradingView Advanced Chart widget for `IDX:{TICKER}` with the daily interval, for its indicators and drawing tools. The tab states that TradingView shows IDX data as of the previous Trading Day's close (section 14.2).
 - STK-3. **Key stats.** Show these Ratios, grouped:
 
   | Group | Ratios | Yahoo source |
@@ -184,6 +186,15 @@ The Stock page has a header and five tabs.
 - STK-8. **Ownership tab.** Show the insider %, institutional %, institutional float %, and institution count from Yahoo `majorHoldersBreakdown`. Show free float as float shares divided by shares outstanding. Holders above 5%, the foreign versus domestic split, and KSEI investor-type data are Pending Source, and the tab says so.
 - STK-9. **Dividends tab.** Show the dividend history from Yahoo chart events (ex-date and amount per share, up to 5 years), the trailing yield, the payout ratio, and the next ex-dividend date when Yahoo has one. Payment dates are Pending Source.
 - STK-10. **News tab** (phase 3). Show news tagged to the stock, newest first.
+
+### 5.6a Price Chart (phase 1)
+
+TradingView widgets show IDX data only as of the previous Trading Day's close (section 14.2). SixScope therefore draws its own price charts from stored data so that charts and numbers agree.
+
+- CHART-1. The Price Chart is a Chart.js chart with ranges 1D, 1W, 1M, 3M, 6M, 1Y, and 5Y. The default is 1D during a Session and 1M otherwise.
+- CHART-2. The 1D range draws the current Trading Day from Intraday Points (DATA-15). The 1W range uses Intraday Points for the last 5 Trading Days. Longer ranges use daily closes.
+- CHART-3. The chart shows the As Of time of its last point and marks the previous close with a dashed line on the 1D range.
+- CHART-4. Ranges with no data are disabled, as today.
 
 ### 5.7 Screener (phase 1 kept, phase 2 extended)
 
@@ -282,14 +293,15 @@ All sources are free. Each data domain sits behind its own provider interface, t
 | Ratios, ownership %, earnings and ex-dividend dates | Yahoo `v10/finance/quoteSummary` | Nightly 19:00 WIB | Yes, from kael |
 | Statements | Yahoo `quoteSummary` statement modules and `ws/fundamentals-timeseries` | Nightly 19:00 WIB | Yes, from kael |
 | News | RSS feeds in NEWS-1 | Every 15 min | Yes, 2026-12-15 |
-| Price charts | TradingView free widgets | Rendered by TradingView | Phase 0 |
-| Economic calendar | TradingView Economic Calendar widget | Rendered by TradingView | Phase 0 |
+| Price charts | SixScope Price Chart from stored Quotes and daily bars (CHART-1) | With the Quote and daily syncs | Not applicable |
+| Technical analysis chart | TradingView Advanced Chart widget, daily interval, previous-day data | Rendered by TradingView | Yes, 2026-12-15 |
+| Economic calendar | TradingView Economic Calendar widget | Rendered by TradingView | Yes, 2026-12-15 |
 
 Source rules:
 
 - SRC-1. The Yahoo client sends a generic browser User-Agent, uses the existing cookie and crumb flow, and waits at least 1 second between requests.
 - SRC-2. Yahoo labels IDX quotes "Delayed Quote". SixScope stores Yahoo's `regularMarketTime` as the As Of time, not the time of the sync.
-- SRC-3. TradingView widgets show TradingView's data, which may differ by several minutes from SixScope's Quote. The widget keeps TradingView's attribution link.
+- SRC-3. TradingView widgets show IDX data as of the previous Trading Day's close. SixScope uses them only for the Technical analysis tab (STK-2a) and the Economic Calendar (CAL-2), never as a source of today's price. Each widget keeps TradingView's attribution link.
 - SRC-4. No source may be reached by bypassing bot protection.
 
 ## 7. Data model changes
@@ -303,6 +315,7 @@ These are the entities v2 adds or changes. Column-level design is left to implem
 | `stocks` | Add `industry`, `is_lq45`, `is_active`, `added_by`. Move Ratio columns into `stock_ratios`. |
 | `stock_quotes` | New. Latest Quote per stock: price, open, high, low, volume, value, previous close, As Of time |
 | `stock_prices` | Add open, high, low, volume |
+| `intraday_points` | New. Stock or index, price, cumulative volume, As Of time. Keeps 5 Trading Days. |
 | `stock_ratios` | New. Latest value of every STK-3 Ratio per stock, with As Of time |
 | `ratio_snapshots` | New. One row per stock per Trading Day |
 | `financial_statements` | New. Stock, statement type, period type, period end, line item, value |
@@ -336,14 +349,13 @@ The design keeps the SixScope name, logo, and navy backgrounds. It takes the lay
 
 ## 10. Phase 0 verification spike
 
-Yahoo coverage was tested from the homelab host `kael` on 2026-12-15. The results are in section 14. Two checks are still open and must be done before phase 1 ends:
+All results are in section 14.
 
-| Check | Method | Result decides |
+| Check | Status | Outcome |
 | --- | --- | --- |
-| TradingView IDX support | Render Advanced Chart, Mini Chart, Ticker Tape, Symbol Overview, and Economic Calendar with `IDX:BBCA` and `IDX:COMPOSITE` in a browser. Record whether each renders and how old its last bar is. | STK-2 and MKT-1 use the widget or the Chart.js fallback |
-| Yahoo intraday delay | During an open session, compare `regularMarketTime` with the wall clock for 10 stocks, three times. | The "delayed" label text states the measured delay |
-
-Record both results in section 14.
+| Yahoo field coverage | Done 2026-12-15 from `kael` | Section 14.1. Drives STK-3 and section 11. |
+| TradingView IDX support | Done 2026-12-15 | Widgets show the previous day's close only. SixScope draws its own Price Chart (section 5.6a). |
+| Yahoo intraday delay | Open | Measure from the home network during a Session: compare `regularMarketTime` with the wall clock for 10 stocks, three times, 10 minutes apart. The result sets the "delayed" label text. It also confirms that the dev machine can reach Yahoo from home. If it cannot, decide where syncs run before phase 1 ends. |
 
 ## 11. Pending Source
 
@@ -370,7 +382,7 @@ These fields have no free automated source. SixScope shows "N/A" with a "Pending
 | Yahoo changes or blocks its unofficial API | Quotes and Ratios stop updating | DATA-12 keeps old data and shows sync failures. Provider interfaces allow a swap. |
 | Yahoo blocks datacenter IPs | A future hosted deployment gets HTTP 429 | Host on a home network, or plan a paid provider when hosting is decided |
 | `fzn0x/idx` stops updating | New listings stop arriving | Admin "add ticker" (DATA-3) |
-| TradingView widgets do not support IDX symbols | No widget charts | Chart.js fallback (STK-2) |
+| The dev machine's network gets HTTP 429 from Yahoo | No syncs in dev | Verified on 2026-12-15 from a network away from home. Repeat from home (section 10). If home is blocked too, run syncs on `kael`. |
 | Ticker tagging false positives | Wrong news on a stock page | Stoplist and short-name matching (NEWS-4) |
 
 ## 13. Acceptance criteria
@@ -383,6 +395,7 @@ These fields have no free automated source. SixScope shows "N/A" with a "Pending
 - Switching language changes every UI string and every number format in I18N-3.
 - The Universe holds at least 950 stocks, and the Screener pages through them.
 - During a session, Quotes refresh every 15 minutes, and each price shows its As Of time.
+- The BBCA Price Chart 1D range shows today's Intraday Points, and its last point matches the price in the page header.
 - No class, config entry, or seeder references the demo provider.
 
 ### 13.2 Phase 2
@@ -421,4 +434,17 @@ Tested tickers: BBCA, BBRI, BMRI, TLKM, ASII, GOTO, ADRO, UNVR, ANTM, and BREN, 
 
 ### 14.2 Phase 0 results
 
-To be recorded (section 10).
+**TradingView widgets, 2026-12-15, about 13:35 WIB (IDX Session II open).** Tested in a browser with `IDX:COMPOSITE`, `IDX:LQ45`, `IDX:BBCA`, `IDX:TLKM`, and `IDX:GOTO`.
+
+| Widget | Result |
+| --- | --- |
+| Ticker Tape | Renders. Every IDX price carries an "E" (End of Day) marker. |
+| Advanced Chart | Renders only with daily, weekly, or monthly intervals and labels the data "End-of-day data". A 5-minute interval shows "Only D, W, M intervals are available for this symbol". |
+| Mini Chart | Renders with a 12-month range. A 1-day range shows "Unsupported interval". |
+| Symbol Overview | Renders IHSG and LQ45 with 1Y, 5Y, and All ranges, marked End of Day. |
+| Symbol Info | Renders. It showed BBCA "as of Dec 14, 17:21 GMT+7" during the Dec 15 session, so it shows the previous day's close. Its dividend yield read 0.00%, which is wrong for BBCA. |
+| Economic Calendar (Indonesia) | Renders BI rate decisions, money supply, inflation, and export releases. |
+
+Conclusion: during a session, TradingView widgets show the previous Trading Day's close for IDX. They have no intraday IDX data. SixScope's 15-minute Yahoo Quotes are fresher than any widget.
+
+**Yahoo intraday delay: not measured.** On 2026-12-15 at 13:30 WIB, the dev Mac's network got HTTP 429 from every Yahoo endpoint, with or without the shell sandbox, and `kael` was unreachable over SSH. The same endpoints worked from `kael` at 12:52 WIB the same day. Repeat this check from the home network during a session.

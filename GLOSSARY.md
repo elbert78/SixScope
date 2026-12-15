@@ -33,6 +33,12 @@ The hours of a Trading Day when IDX matches orders. Monday to Thursday: 09:00–
 **Quote**
 The latest known price data of a Stock: last price, open, high, low, volume, traded value, and previous close, with its As Of time.
 
+**Intraday Point**
+One stored Quote price and cumulative volume for a Stock or index, taken at each 15-minute Quote sync. Intraday Points draw the 1D and 1W ranges of the Price Chart and are kept for 5 Trading Days.
+
+**Price Chart**
+SixScope's own Chart.js price chart, drawn from Intraday Points and daily closes. TradingView widgets are not used for today's prices, because they show IDX data only as of the previous Trading Day's close.
+
 **As Of**
 The time the data provider says a value was true, in WIB. Every price and Ratio is shown with its As Of time. SixScope data is delayed and is never called live or real-time.
 
