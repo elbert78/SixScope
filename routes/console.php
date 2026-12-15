@@ -30,3 +30,12 @@ Schedule::command('prices:sync-daily')
     ->timezone($timezone)
     ->when($isTradingDay)
     ->withoutOverlapping(180);
+
+// Fundamentals (Ratios, statements, ownership, event dates) and the Ratio Snapshot at 19:00 WIB on Trading Days (DATA-8).
+// About 955 stocks x 2 requests at 1 request per second runs ~32 minutes, so the overlap lock outlives it.
+Schedule::command('fundamentals:sync')
+    ->weekdays()
+    ->dailyAt('19:00')
+    ->timezone($timezone)
+    ->when($isTradingDay)
+    ->withoutOverlapping(240);

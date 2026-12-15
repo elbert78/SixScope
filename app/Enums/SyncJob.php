@@ -11,4 +11,5 @@ enum SyncJob: string
     case Calendar = 'calendar:sync';
     case Quotes = 'quotes:sync';
     case DailyPrices = 'prices:sync-daily';
+    case Fundamentals = 'fundamentals:sync';
 }

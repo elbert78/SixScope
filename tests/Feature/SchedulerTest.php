@@ -101,6 +101,20 @@ class SchedulerTest extends TestCase
         $this->assertFalse($this->isDueAt('prices:sync-daily', '2026-12-25 16:30:00'));
     }
 
+    public function test_data_8_fundamentals_sync_runs_at_1900_wib_on_trading_days(): void
+    {
+        $event = $this->event('fundamentals:sync');
+        $this->assertTrue($event->withoutOverlapping);
+        $this->assertSame('Asia/Jakarta', $event->timezone);
+        $this->assertTrue($this->isDueAt('fundamentals:sync', '2026-12-15 19:00:00'));
+        $this->assertFalse($this->isDueAt('fundamentals:sync', '2026-12-15 19:01:00'));
+        $this->assertFalse($this->isDueAt('fundamentals:sync', '2026-12-15 18:00:00'));
+        $this->assertFalse($this->isDueAt('fundamentals:sync', '2026-12-19 19:00:00'), 'Saturday');
+
+        TradingDay::factory()->create(['date' => '2026-12-25']);
+        $this->assertFalse($this->isDueAt('fundamentals:sync', '2026-12-25 19:00:00'));
+    }
+
     public function test_data_13_the_old_stocks_sync_is_no_longer_scheduled_or_registered(): void
     {
         $this->event('quotes:sync');

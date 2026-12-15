@@ -66,6 +66,34 @@ class Stock extends Model
         return $this->hasMany(IntradayPoint::class);
     }
 
+    public function ratios(): HasOne
+    {
+        return $this->hasOne(StockRatio::class);
+    }
+
+    public function ownership(): HasOne
+    {
+        return $this->hasOne(StockOwnership::class);
+    }
+
+    public function financialStatements(): HasMany
+    {
+        return $this->hasMany(FinancialStatement::class);
+    }
+
+    public function ratioSnapshots(): HasMany
+    {
+        return $this->hasMany(RatioSnapshot::class);
+    }
+
+    /**
+     * Banks have no DER, current ratio or EV/EBITDA (STK-4). Yahoo names their industry "Banks - Regional", "Banks - Diversified".
+     */
+    public function isBank(): bool
+    {
+        return $this->industry !== null && str_contains(mb_strtolower($this->industry), 'bank');
+    }
+
     public function corporateEvents(): HasMany
     {
         return $this->hasMany(CorporateEvent::class);

@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Services\StockData\FundamentalsProvider;
 use App\Services\StockData\GithubTradingCalendarSource;
 use App\Services\StockData\GithubUniverseSource;
 use App\Services\StockData\PriceHistoryProvider;
@@ -9,6 +10,7 @@ use App\Services\StockData\QuoteProvider;
 use App\Services\StockData\TradingCalendarSource;
 use App\Services\StockData\UniverseSource;
 use App\Services\StockData\Yahoo\YahooClient;
+use App\Services\StockData\Yahoo\YahooFundamentalsProvider;
 use App\Services\StockData\Yahoo\YahooPriceHistoryProvider;
 use App\Services\StockData\Yahoo\YahooQuoteProvider;
 use App\Support\Sleeper;
@@ -32,6 +34,7 @@ class AppServiceProvider extends ServiceProvider
 
         $this->app->singleton(QuoteProvider::class, YahooQuoteProvider::class);
         $this->app->singleton(PriceHistoryProvider::class, YahooPriceHistoryProvider::class);
+        $this->app->singleton(FundamentalsProvider::class, YahooFundamentalsProvider::class);
         $this->app->singleton(UniverseSource::class, GithubUniverseSource::class);
         $this->app->singleton(TradingCalendarSource::class, GithubTradingCalendarSource::class);
     }
