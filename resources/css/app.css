@@ -79,14 +79,23 @@
 }
 
 @layer components {
+    .landing-container {
+        @apply px-6 sm:px-10 lg:px-[5vw];
+    }
+
     .landing-shade {
-        background: linear-gradient(to bottom, var(--color-navy-950) 43%, transparent 74%);
+        background: linear-gradient(to bottom, var(--color-navy-950) 25%, --alpha(var(--color-navy-950) / 72%) 50%, transparent 71%);
     }
 
     @media (width >= 48rem) {
         .landing-shade {
-            background: linear-gradient(to right, var(--color-navy-950) 0%, --alpha(var(--color-navy-950) / 86%) 29%, transparent 68%);
+            background: linear-gradient(to right, var(--color-navy-950) 0%, --alpha(var(--color-navy-950) / 88%) 33%, transparent 67%);
         }
+    }
+
+    .landing-shade::after {
+        content: '';
+        @apply absolute inset-x-0 bottom-0 h-16 bg-linear-to-t from-navy-950 to-transparent;
     }
 
     .landing-demo:has([value="1"]:checked) [data-high-yield="0"],
