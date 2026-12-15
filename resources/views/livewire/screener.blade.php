@@ -1,4 +1,14 @@
 @use('App\Support\Format')
+@use('App\Support\RatioCatalog')
+@use('App\Livewire\Screener')
+@php
+    $numericColumns = fn (string $col): bool => ! in_array($col, ['ticker', 'name', 'sector', 'industry'], true);
+    $columnTitle = fn (string $col): string => match ($col) {
+        'ticker', 'name', 'sector', 'industry', 'price' => __('screener.columns.'.$col),
+        'price_change_percent' => __('screener.columns.change'),
+        default => RatioCatalog::label($col),
+    };
+@endphp
 <div class="space-y-6">
     <x-card>
         <div class="space-y-4">
@@ -8,20 +18,63 @@
             </div>
 
             <div class="grid grid-cols-4 gap-4">
-                @foreach (\App\Livewire\Screener::INDICATORS as $key)
-                    @php $label = __('screener.indicators.'.$key); @endphp
-                    <fieldset>
-                        <legend class="label">{{ $label }}</legend>
-                        <div class="flex items-center gap-2">
-                            <input type="text" inputmode="decimal" class="input" placeholder="{{ __('screener.min') }}" aria-label="{{ __('screener.minimum_indicator', ['indicator' => $label]) }}" wire:model.live.debounce.500ms="filters.{{ $key }}_min">
-                            <span class="text-subtle">&ndash;</span>
-                            <input type="text" inputmode="decimal" class="input" placeholder="{{ __('screener.max') }}" aria-label="{{ __('screener.maximum_indicator', ['indicator' => $label]) }}" wire:model.live.debounce.500ms="filters.{{ $key }}_max">
-                        </div>
-                        @error("filters.{$key}_min") <p class="mt-1 text-xs text-negative">{{ $message }}</p> @enderror
-                        @error("filters.{$key}_max") <p class="mt-1 text-xs text-negative">{{ $message }}</p> @enderror
-                    </fieldset>
+                <div>
+                    <label for="filter-sector" class="label">{{ __('screener.sector') }}</label>
+                    <select id="filter-sector" class="input" wire:model.live="filters.sector">
+                        <option value="">{{ __('screener.all_sectors') }}</option>
+                        @foreach ($sectors as $sector)
+                            <option value="{{ $sector }}">{{ $sector }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div>
+                    <label for="filter-industry" class="label">{{ __('screener.industry') }}</label>
+                    <select id="filter-industry" class="input" wire:model.live="filters.industry">
+                        <option value="">{{ __('screener.all_industries') }}</option>
+                        @foreach ($industries as $industry)
+                            <option value="{{ $industry }}">{{ $industry }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div class="flex items-end pb-2">
+                    <label class="flex items-center gap-2 text-sm">
+                        <input type="checkbox" class="size-4 accent-accent" wire:model.live="filters.lq45" @checked(($filters['lq45'] ?? '') === '1')>
+                        {{ __('screener.lq45_only') }}
+                    </label>
+                </div>
+            </div>
+
+            @php
+                $moreKeys = array_values(array_diff(Screener::indicators(), Screener::PRIMARY_INDICATORS));
+                $moreActive = collect($moreKeys)->contains(fn ($key) => ($filters[$key.'_min'] ?? '') !== '' || ($filters[$key.'_max'] ?? '') !== '');
+            @endphp
+
+            <div class="grid grid-cols-4 gap-4">
+                @foreach (Screener::PRIMARY_INDICATORS as $key)
+                    @include('livewire.partials.screener-filter', ['key' => $key])
                 @endforeach
             </div>
+
+            <details class="rounded-xl border border-navy-700 p-4" data-more-filters x-data="{ open: @js($moreActive) }" :open="open" @toggle="open = $event.target.open">
+                <summary class="cursor-pointer text-sm font-medium text-accent">{{ __('screener.more_filters') }}</summary>
+                <div class="mt-4 grid grid-cols-4 gap-4">
+                    @foreach ($moreKeys as $key)
+                        @include('livewire.partials.screener-filter', ['key' => $key])
+                    @endforeach
+                </div>
+            </details>
+
+            <details class="rounded-xl border border-navy-700 p-4" data-column-picker x-data="{ open: false }" :open="open" @toggle="open = $event.target.open">
+                <summary class="cursor-pointer text-sm font-medium text-accent">{{ __('screener.choose_columns') }}</summary>
+                <div class="mt-4 grid grid-cols-4 gap-x-4 gap-y-2">
+                    @foreach (array_values(array_diff(Screener::availableColumns(), ['ticker'])) as $col)
+                        <label class="flex items-center gap-2 text-sm" wire:key="col-{{ $col }}">
+                            <input type="checkbox" class="size-4 accent-accent" wire:model.live="columns" value="{{ $col }}">
+                            {{ $columnTitle($col) }}
+                        </label>
+                    @endforeach
+                </div>
+            </details>
 
             <div class="flex flex-wrap items-end gap-3">
                 <button type="button" class="btn-secondary" wire:click="resetFilters">{{ __('screener.reset_filters') }}</button>
@@ -71,20 +124,15 @@
             <table class="min-w-full text-sm">
                 <thead class="table-head">
                     <tr>
-                        @foreach ($columns as $col => $title)
-                            @php $numeric = ! in_array($col, ['ticker', 'name', 'sector']); @endphp
-                            <th scope="col" class="whitespace-nowrap px-4 py-3 {{ $numeric ? 'text-right' : '' }}"
-                                @if ($title) aria-sort="{{ $sortBy === $col ? ($sortDirection === 'asc' ? 'ascending' : 'descending') : 'none' }}" @endif>
-                                @if ($title)
-                                    <button type="button" wire:click="sort('{{ $col }}')" class="font-medium hover:text-white">
-                                        {{ $title }}
-                                        @if ($sortBy === $col)
-                                            <span class="text-accent">{{ $sortDirection === 'asc' ? '▲' : '▼' }}</span>
-                                        @endif
-                                    </button>
-                                @else
-                                    {{ __('screener.columns.sector') }}
-                                @endif
+                        @foreach ($columns as $col)
+                            <th scope="col" class="whitespace-nowrap px-4 py-3 {{ $numericColumns($col) ? 'text-right' : '' }}"
+                                aria-sort="{{ $sortBy === $col ? ($sortDirection === 'asc' ? 'ascending' : 'descending') : 'none' }}">
+                                <button type="button" wire:click="sort('{{ $col }}')" class="font-medium hover:text-white">
+                                    {{ $columnTitle($col) }}
+                                    @if ($sortBy === $col)
+                                        <span class="text-accent">{{ $sortDirection === 'asc' ? '▲' : '▼' }}</span>
+                                    @endif
+                                </button>
                             </th>
                         @endforeach
                     </tr>
@@ -92,15 +140,28 @@
                 <tbody class="divide-y divide-navy-700">
                     @foreach ($stocks as $stock)
                         <tr wire:key="stock-{{ $stock->id }}" class="hover:bg-navy-800/60">
-                            <td class="whitespace-nowrap px-4 py-2.5 font-semibold"><a href="{{ route('stocks.show', $stock) }}" wire:navigate class="text-accent hover:underline">{{ $stock->ticker }}</a></td>
-                            <td class="px-4 py-2.5">{{ $stock->name }}</td>
-                            <td class="whitespace-nowrap px-4 py-2.5 text-muted">{{ $stock->sector ?? Format::NA }}</td>
-                            <td class="whitespace-nowrap px-4 py-2.5 text-right">{{ Format::rupiah($stock->price) }}</td>
-                            <td class="whitespace-nowrap px-4 py-2.5 text-right"><x-change :value="$stock->price_change_percent" /></td>
-                            <td class="whitespace-nowrap px-4 py-2.5 text-right">{{ Format::marketCap($stock->market_cap) }}</td>
-                            <td class="whitespace-nowrap px-4 py-2.5 text-right">{{ Format::multiple($stock->pe_ratio) }}</td>
-                            <td class="whitespace-nowrap px-4 py-2.5 text-right">{{ Format::percent($stock->dividend_yield) }}</td>
-                            <td class="whitespace-nowrap px-4 py-2.5 text-right">{{ Format::percent($stock->revenue_growth) }}</td>
+                            @foreach ($columns as $col)
+                                @switch($col)
+                                    @case('ticker')
+                                        <td class="whitespace-nowrap px-4 py-2.5 font-semibold"><a href="{{ route('stocks.show', $stock) }}" wire:navigate class="text-accent hover:underline">{{ $stock->ticker }}</a></td>
+                                        @break
+                                    @case('name')
+                                        <td class="px-4 py-2.5">{{ $stock->name }}</td>
+                                        @break
+                                    @case('sector')
+                                    @case('industry')
+                                        <td class="whitespace-nowrap px-4 py-2.5 text-muted">{{ $stock->{$col} ?? Format::NA }}</td>
+                                        @break
+                                    @case('price')
+                                        <td class="whitespace-nowrap px-4 py-2.5 text-right">{{ Format::rupiah($stock->price) }}</td>
+                                        @break
+                                    @case('price_change_percent')
+                                        <td class="whitespace-nowrap px-4 py-2.5 text-right"><x-change :value="$stock->price_change_percent" /></td>
+                                        @break
+                                    @default
+                                        <td class="whitespace-nowrap px-4 py-2.5 text-right" data-col="{{ $col }}">{{ RatioCatalog::format($col, RatioCatalog::value($stock, $col)) }}</td>
+                                @endswitch
+                            @endforeach
                         </tr>
                     @endforeach
                 </tbody>

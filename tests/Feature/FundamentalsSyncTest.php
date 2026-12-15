@@ -247,10 +247,10 @@ class FundamentalsSyncTest extends TestCase
         $this->assertSame(['2026-10-20', '2027-01-27'], $dates, 'past earnings stay, the stale upcoming one is replaced');
     }
 
-    public function test_data_5_sector_and_industry_come_from_yahoo_and_legacy_columns_stay_current(): void
+    public function test_data_5_sector_industry_description_and_market_cap_come_from_yahoo(): void
     {
         $this->fakeYahooFundamentals();
-        $stock = $this->bbca(['sector' => 'Old sector', 'pe_ratio' => 99, 'pb_ratio' => 99, 'dividend_yield' => 99, 'revenue_growth' => 99]);
+        $stock = $this->bbca(['sector' => 'Old sector', 'market_cap' => 99]);
 
         $this->artisan('fundamentals:sync')->assertSuccessful();
 
@@ -258,10 +258,6 @@ class FundamentalsSyncTest extends TestCase
         $this->assertSame('Financial Services', $stock->sector);
         $this->assertSame('Banks - Regional', $stock->industry);
         $this->assertStringContainsString('Bank Central Asia', $stock->description);
-        $this->assertEquals(12.2, $stock->pe_ratio);
-        $this->assertEquals(3.1, $stock->pb_ratio);
-        $this->assertEquals(2.37, $stock->dividend_yield);
-        $this->assertEquals(8.0, $stock->revenue_growth);
         $this->assertEquals(1.117e15, $stock->market_cap);
     }
 

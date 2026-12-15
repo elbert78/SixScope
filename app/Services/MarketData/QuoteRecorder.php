@@ -30,8 +30,6 @@ class QuoteRecorder
             'price' => $quote->price,
             'previous_close' => $quote->previousClose,
             'market_cap' => $quote->marketCap ?? $stock->market_cap,
-            'pe_ratio' => $quote->trailingPe,
-            'pb_ratio' => $quote->priceToBook,
             'data_date' => $quote->asOf->setTimezone(TradingCalendar::TIMEZONE)->toDateString(),
             'as_of' => $quote->asOf,
         ])->save();

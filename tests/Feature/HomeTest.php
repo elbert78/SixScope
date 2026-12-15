@@ -48,9 +48,10 @@ class HomeTest extends TestCase
 
         $response->assertSeeHtml('data-card="breadth"')
             ->assertSeeHtml('data-card="movers"')
-            ->assertSeeHtml('data-card="watchlist"');
+            ->assertSeeHtml('data-card="watchlist"')
+            ->assertSeeHtml('data-card="upcoming"');
 
-        foreach (['Featured Stocks', 'Market Overview', 'Heatmap', 'Portfolio', 'Upcoming', 'Latest news', 'Screen, compare and track'] as $retired) {
+        foreach (['Featured Stocks', 'Market Overview', 'Heatmap', 'Portfolio', 'Latest news', 'Screen, compare and track'] as $retired) {
             $response->assertDontSee($retired);
         }
         $response->assertDontSeeHtml('data-card="heatmap"')->assertDontSeeHtml('data-card="news"');

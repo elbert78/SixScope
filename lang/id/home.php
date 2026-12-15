@@ -16,4 +16,10 @@ return [
     'traded_value' => 'Nilai :value',
     'no_data' => 'Data tidak tersedia.',
     'watchlist_empty' => 'Daftar Pantau Anda kosong.',
+    'upcoming' => 'Akan datang',
+    'upcoming_empty' => 'Tidak ada kejadian dalam 7 hari ke depan.',
+    'event_dividend' => 'Ex-dividen',
+    'event_earnings' => 'Laporan laba',
+    'event_holiday' => 'Libur bursa',
+    'upcoming_more' => ':count kejadian lainnya',
 ];

@@ -3,6 +3,7 @@
 namespace Database\Factories;
 
 use App\Models\Stock;
+use App\Models\StockRatio;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
@@ -27,13 +28,21 @@ class StockFactory extends Factory
             'price' => $price,
             'previous_close' => round($price * fake()->randomFloat(3, 0.95, 1.05), 2),
             'market_cap' => fake()->numberBetween(5, 1300) * 1_000_000_000_000,
-            'pe_ratio' => fake()->randomFloat(2, 3, 40),
-            'pb_ratio' => fake()->randomFloat(2, 0.3, 8),
-            'dividend_yield' => fake()->randomFloat(4, 0, 8),
-            'revenue_growth' => fake()->randomFloat(4, -15, 40),
             'data_date' => now()->toDateString(),
             'as_of' => now(),
         ];
+    }
+
+    /**
+     * Also creates the stock's StockRatio row (the latest Ratios), with the given overrides.
+     *
+     * @param  array<string, mixed>  $ratios
+     */
+    public function withRatios(array $ratios = []): static
+    {
+        return $this->afterCreating(function (Stock $stock) use ($ratios): void {
+            StockRatio::factory()->create($ratios + ['stock_id' => $stock->id, 'price' => $stock->price]);
+        });
     }
 
     public function lq45(): static

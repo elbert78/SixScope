@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Livewire\PriceChart;
 use App\Livewire\StockShow;
 use App\Models\Stock;
+use App\Models\StockRatio;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -26,10 +27,10 @@ class StockShowTest extends TestCase
     {
         $stock = Stock::factory()->create([
             'ticker' => 'BBCA', 'name' => 'Bank Central Asia Tbk', 'sector' => 'Financials', 'price' => 9875,
-            'previous_close' => 9750, 'market_cap' => 1_200_000_000_000_000, 'pe_ratio' => 24.5,
-            'dividend_yield' => 2.1, 'revenue_growth' => 8.5, 'data_date' => '2026-06-30',
+            'previous_close' => 9750, 'market_cap' => 1_200_000_000_000_000, 'data_date' => '2026-06-30',
             'industry' => 'Banks - Regional', 'is_lq45' => true, 'as_of' => CarbonImmutable::parse('2026-06-30 14:15', 'Asia/Jakarta')->utc(),
         ]);
+        StockRatio::factory()->create(['stock_id' => $stock->id, 'pe' => 24.5, 'dividend_yield' => 2.1, 'revenue_growth' => 8.5]);
 
         $this->get(route('stocks.show', $stock))
             ->assertOk()
@@ -52,9 +53,7 @@ class StockShowTest extends TestCase
 
     public function test_shows_na_for_missing_values_and_description_fallback(): void
     {
-        $stock = Stock::factory()->create([
-            'description' => null, 'pe_ratio' => null, 'dividend_yield' => null, 'revenue_growth' => null, 'market_cap' => null,
-        ]);
+        $stock = Stock::factory()->create(['description' => null, 'market_cap' => null]);
 
         Livewire::test(StockShow::class, ['stock' => $stock])
             ->assertSee('No description available.')

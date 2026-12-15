@@ -2,9 +2,14 @@
 
 namespace App\Livewire;
 
+use App\Enums\CorporateEventType;
+use App\Models\CorporateEvent;
 use App\Models\MarketIndex;
 use App\Models\Stock;
+use App\Models\TradingDay;
+use App\Services\MarketData\TradingCalendar;
 use App\Support\StockScreen;
+use Carbon\CarbonInterface;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Component;
@@ -17,6 +22,11 @@ class Home extends Component
     public const MOVERS = 5;
 
     public const WATCHLIST_LIMIT = 8;
+
+    /** Days ahead covered by the Upcoming card (today through today + 7). */
+    public const UPCOMING_DAYS = 7;
+
+    public const UPCOMING_LIMIT = 10;
 
     /**
      * Advancers, decliners and unchanged across active stocks that have a price and a previous close.
@@ -69,7 +79,39 @@ class Home extends Component
         ];
     }
 
-    public function render()
+    /**
+     * Ex-dividend dates, earnings dates and IDX holidays from today through the next 7 days, soonest first (OV Upcoming card).
+     *
+     * @return Collection<int, array{date: CarbonInterface, type: string, ticker: ?string, amount: ?float}>
+     */
+    protected function upcoming(TradingCalendar $calendar): Collection
+    {
+        $from = $calendar->today()->toDateString();
+        $to = $calendar->today()->addDays(self::UPCOMING_DAYS)->toDateString();
+
+        $events = CorporateEvent::query()
+            ->with('stock:id,ticker')
+            ->whereIn('type', [CorporateEventType::Dividend->value, CorporateEventType::Earnings->value])
+            ->whereDate('date', '>=', $from)->whereDate('date', '<=', $to)
+            ->whereHas('stock', fn ($query) => $query->active())
+            ->get()
+            ->map(fn (CorporateEvent $event): array => [
+                'date' => $event->date, 'type' => $event->type->value, 'ticker' => $event->stock->ticker, 'amount' => $event->amount,
+            ]);
+
+        $holidays = TradingDay::query()
+            ->where('is_trading_day', false)
+            ->whereDate('date', '>=', $from)->whereDate('date', '<=', $to)
+            ->get()
+            ->reject(fn (TradingDay $day): bool => $day->date->isWeekend())
+            ->map(fn (TradingDay $day): array => ['date' => $day->date, 'type' => 'holiday', 'ticker' => null, 'amount' => null, 'reason' => $day->reason]);
+
+        return $events->concat($holidays)
+            ->sortBy([fn (array $a, array $b) => $a['date'] <=> $b['date'], fn (array $a, array $b) => strcmp((string) $a['ticker'], (string) $b['ticker'])])
+            ->values();
+    }
+
+    public function render(TradingCalendar $calendar)
     {
         $indices = MarketIndex::query()
             ->whereNotNull('value')
@@ -87,6 +129,7 @@ class Home extends Component
             'breadth' => $breadth,
             'movers' => $movers,
             'watchlist' => $watchlist,
+            'upcoming' => $this->upcoming($calendar),
             'stocksAsOf' => Stock::query()->active()->max('as_of'),
             'hasData' => $breadth['total'] > 0 || $indices->isNotEmpty(),
         ])->layout('components.layouts.app', [

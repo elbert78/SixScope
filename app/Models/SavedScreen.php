@@ -18,6 +18,7 @@ class SavedScreen extends Model
     {
         return [
             'filters' => 'array',
+            'columns' => 'array',
         ];
     }
 

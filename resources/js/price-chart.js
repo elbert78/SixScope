@@ -26,6 +26,7 @@ const COLORS = {
 const locale = () => ((document.documentElement.lang || 'en').startsWith('id') ? 'id-ID' : 'en-US');
 
 const formatRupiah = (value) => 'Rp ' + Math.round(value).toLocaleString(locale());
+const formatIndex = (value) => value.toLocaleString(locale(), { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 const formatPercent = (value) =>
     (value > 0 ? '+' : '') + value.toLocaleString(locale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '%';
 
@@ -59,13 +60,13 @@ const areaFill = (color) => (context) => {
 
 /**
  * Payload (built in PHP):
- *   { mode: 'price' | 'percent', granularity?: 'daily' | 'intraday', range?: '1D' | ..., labels: [...],
+ *   { mode: 'price' | 'percent' | 'index' (rebased to 100), granularity?: 'daily' | 'intraday', range?: '1D' | ..., labels: [...],
  *     datasets: [{ label, color, data: [...], reference?: true }] }
  * A `reference` dataset (the previous close) is drawn dashed, without fill, and left out of tooltip and legend.
  */
 function buildConfig(payload) {
-    const isPercent = payload.mode === 'percent';
-    const format = isPercent ? formatPercent : formatRupiah;
+    const isPrice = payload.mode === 'price';
+    const format = { percent: formatPercent, index: formatIndex }[payload.mode] ?? formatRupiah;
     const series = payload.datasets.filter((dataset) => !dataset.reference);
     const single = series.length === 1;
     const intraday = payload.granularity === 'intraday';
@@ -91,13 +92,13 @@ function buildConfig(payload) {
                           label: dataset.label,
                           data: dataset.data,
                           borderColor: dataset.color,
-                          backgroundColor: single && !isPercent ? areaFill(dataset.color) : dataset.color + '1f',
+                          backgroundColor: single && isPrice ? areaFill(dataset.color) : dataset.color + '1f',
                           borderWidth: 2,
                           pointRadius: 0,
                           pointHoverRadius: 4,
                           tension: intraday ? 0 : 0.1,
                           spanGaps: true,
-                          fill: single && !isPercent ? 'origin' : false,
+                          fill: single && isPrice ? 'origin' : false,
                       },
             ),
         },

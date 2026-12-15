@@ -90,6 +90,25 @@ class Format
         };
     }
 
+    /**
+     * Large plain numbers (shares, counts) in T / B / M (en) or T / M / jt (id), without a currency.
+     */
+    public static function compact(?float $value, ?string $locale = null): string
+    {
+        if ($value === null) {
+            return self::NA;
+        }
+
+        $suffixes = self::SUFFIXES[self::locale($locale)];
+
+        return match (true) {
+            abs($value) >= 1e12 => self::number($value / 1e12, 1, $locale).$suffixes['trillion'],
+            abs($value) >= 1e9 => self::number($value / 1e9, 1, $locale).$suffixes['billion'],
+            abs($value) >= 1e6 => self::number($value / 1e6, 1, $locale).$suffixes['million'],
+            default => self::number($value, 0, $locale),
+        };
+    }
+
     public static function percent(?float $value, bool $signed = false, ?string $locale = null): string
     {
         if ($value === null) {

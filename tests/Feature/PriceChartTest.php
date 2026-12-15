@@ -334,8 +334,8 @@ class PriceChartTest extends TestCase
         $html = $this->actingAs(User::factory()->create())->get(route('stocks.show', $stock))->assertOk()->getContent();
 
         $this->assertLessThan(strpos($html, 'data-price-chart') + 1, strpos($html, 'Overview'));
-        $this->assertLessThan(strpos($html, 'Key indicators'), strpos($html, 'data-price-chart'));
-        $this->assertLessThan(strpos($html, 'About the company'), strpos($html, 'Key indicators'));
+        $this->assertLessThan(strpos($html, 'Key stats'), strpos($html, 'data-price-chart'));
+        $this->assertLessThan(strpos($html, 'About the company'), strpos($html, 'Key stats'));
     }
 
     /** STK-2 */

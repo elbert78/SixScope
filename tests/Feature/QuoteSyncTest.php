@@ -95,21 +95,19 @@ class QuoteSyncTest extends TestCase
         $this->assertEquals(9875, $stock->price);
         $this->assertEquals(9800, $stock->previous_close);
         $this->assertEquals(1_200_000_000_000_000, $stock->market_cap);
-        $this->assertEquals(4.8, $stock->pb_ratio);
         $this->assertEquals(9875 * 12345600, $quote->value);
         $this->assertSame(12345600, $quote->volume);
         $this->assertEquals(9975, $quote->high);
         $this->assertEqualsWithDelta(0.77, $stock->price_change_percent, 0.01);
     }
 
-    public function test_data_6_negative_pe_is_stored_as_missing_and_indices_are_updated(): void
+    public function test_data_6_indices_are_updated(): void
     {
         $this->fakeYahoo();
-        Stock::factory()->create(['ticker' => 'BBRI', 'pe_ratio' => 10]);
+        Stock::factory()->create(['ticker' => 'BBRI']);
 
         $this->artisan('quotes:sync')->assertSuccessful();
 
-        $this->assertNull(Stock::where('ticker', 'BBRI')->first()->pe_ratio);
         $ihsg = MarketIndex::where('symbol', '^JKSE')->firstOrFail();
         $this->assertEquals(7123.45, $ihsg->value);
         $this->assertEquals(7100.1, $ihsg->previous_close);

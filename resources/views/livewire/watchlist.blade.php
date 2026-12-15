@@ -42,9 +42,9 @@
                             <td class="px-5 py-3 text-right">{{ Format::rupiah($stock->price) }}</td>
                             <td class="px-5 py-3 text-right"><x-change :value="$stock->price_change_percent" /></td>
                             <td class="whitespace-nowrap px-5 py-3 text-muted" data-as-of>{{ Format::asOf($stock->as_of) ?? Format::NA }} <span class="text-xs text-subtle">{{ __('watchlist.delayed') }}</span></td>
-                            <td class="px-5 py-3 text-right">{{ Format::multiple($stock->ratios?->pe ?? $stock->pe_ratio) }}</td>
-                            <td class="px-5 py-3 text-right">{{ Format::multiple($stock->ratios?->pbv ?? $stock->pb_ratio) }}</td>
-                            <td class="px-5 py-3 text-right">{{ Format::percent($stock->ratios?->dividend_yield ?? $stock->dividend_yield) }}</td>
+                            <td class="px-5 py-3 text-right">{{ Format::multiple($stock->ratios?->pe) }}</td>
+                            <td class="px-5 py-3 text-right">{{ Format::multiple($stock->ratios?->pbv) }}</td>
+                            <td class="px-5 py-3 text-right">{{ Format::percent($stock->ratios?->dividend_yield) }}</td>
                             <td class="whitespace-nowrap px-5 py-3" data-next-event>
                                 @if ($event)
                                     {{ Format::date($event->date) }} <span class="text-xs text-muted">{{ __('watchlist.event_types.'.$event->type->value) }}</span>

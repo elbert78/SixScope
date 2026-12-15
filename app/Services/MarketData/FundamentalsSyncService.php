@@ -71,16 +71,12 @@ class FundamentalsSyncService
         $this->storeStatements($stock, $data);
         $this->storeEvents($stock, $data, $today);
 
-        // The legacy columns the Screener, Compare and Home still read; a later step moves them to stock_ratios.
+        // `stocks` keeps only the profile fields and Market Cap; every Ratio lives in `stock_ratios`.
         $stock->forceFill([
             'sector' => $data->sector ?? $stock->sector,
             'industry' => $data->industry ?? $stock->industry,
             'description' => $data->description ?? $stock->description,
             'market_cap' => $ratios->market_cap ?? $stock->market_cap,
-            'pe_ratio' => $ratios->pe,
-            'pb_ratio' => $ratios->pbv,
-            'dividend_yield' => $ratios->dividend_yield,
-            'revenue_growth' => $ratios->revenue_growth,
         ])->save();
 
         RatioSnapshot::updateOrCreate(

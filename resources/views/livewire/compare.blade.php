@@ -1,15 +1,6 @@
 @php
     use App\Support\Format;
-
-    $rows = [
-        [__('compare.rows.price'), 'price', fn ($s) => Format::rupiah($s->price)],
-        [__('compare.rows.change'), 'price_change_percent', fn ($s) => null],
-        [__('compare.rows.market_cap'), 'market_cap', fn ($s) => Format::marketCap($s->market_cap)],
-        [__('compare.rows.pe_ratio'), 'pe_ratio', fn ($s) => Format::multiple($s->pe_ratio)],
-        [__('compare.rows.dividend_yield'), 'dividend_yield', fn ($s) => Format::percent($s->dividend_yield)],
-        [__('compare.rows.revenue_growth'), 'revenue_growth', fn ($s) => Format::percent($s->revenue_growth, true)],
-        [__('compare.rows.sector'), 'sector', fn ($s) => $s->sector ?: Format::NA],
-    ];
+    use App\Support\RatioCatalog;
 @endphp
 
 <div class="space-y-6">
@@ -73,22 +64,48 @@
                         </tr>
                     </thead>
                     <tbody>
-                        @foreach ($rows as [$label, $key, $display])
+                        <tr>
+                            <th scope="row" class="sticky left-0 z-10 border-b border-navy-700 bg-navy-900 px-5 py-2.5 text-left text-xs font-medium text-muted">{{ __('compare.rows.price') }}</th>
+                            @foreach ($stocks as $stock)
+                                <td class="whitespace-nowrap border-b border-navy-700 px-5 py-2.5 text-right">{{ Format::rupiah($stock->price) }}</td>
+                            @endforeach
+                        </tr>
+                        <tr data-row="price_change_percent">
+                            <th scope="row" class="sticky left-0 z-10 border-b border-navy-700 bg-navy-900 px-5 py-2.5 text-left text-xs font-medium text-muted">{{ __('compare.rows.change') }}</th>
+                            @foreach ($stocks as $stock)
+                                <td @class([
+                                    'whitespace-nowrap border-b border-navy-700 px-5 py-2.5 text-right',
+                                    'bg-accent/10 font-semibold' => in_array($stock->ticker, $best['price_change_percent'] ?? [], true),
+                                ])><x-change :value="$stock->price_change_percent" /></td>
+                            @endforeach
+                        </tr>
+                        <tr>
+                            <th scope="row" class="sticky left-0 z-10 border-b border-navy-700 bg-navy-900 px-5 py-2.5 text-left text-xs font-medium text-muted">{{ __('compare.rows.sector') }}</th>
+                            @foreach ($stocks as $stock)
+                                <td class="whitespace-nowrap border-b border-navy-700 px-5 py-2.5 text-right">{{ $stock->sector ?: Format::NA }}</td>
+                            @endforeach
+                        </tr>
+                        @foreach (RatioCatalog::GROUPS as $group)
                             <tr>
-                                <th scope="row" class="sticky left-0 z-10 border-b border-navy-700 bg-navy-900 px-5 py-2.5 text-left text-xs font-medium text-muted">{{ $label }}</th>
-                                @foreach ($stocks as $stock)
-                                    <td wire:key="td-{{ $key }}-{{ $stock->ticker }}" @class([
-                                        'whitespace-nowrap border-b border-navy-700 px-5 py-2.5 text-right',
-                                        'bg-accent/10 font-semibold' => in_array($stock->ticker, $best[$key] ?? [], true),
-                                    ])>
-                                        @if ($key === 'price_change_percent')
-                                            <x-change :value="$stock->price_change_percent" />
-                                        @else
-                                            {{ $display($stock) }}
-                                        @endif
-                                    </td>
-                                @endforeach
+                                <th colspan="{{ $stocks->count() + 1 }}" scope="colgroup" class="sticky left-0 border-b border-navy-700 bg-navy-950 px-5 py-2 text-left text-xs font-semibold uppercase tracking-wide text-accent">{{ __('ratios.groups.'.$group) }}</th>
                             </tr>
+                            @foreach (RatioCatalog::inGroup($group) as $key)
+                                <tr data-row="{{ $key }}">
+                                    <th scope="row" class="sticky left-0 z-10 border-b border-navy-700 bg-navy-900 px-5 py-2.5 text-left text-xs font-medium text-muted">{{ RatioCatalog::label($key) }}</th>
+                                    @foreach ($stocks as $stock)
+                                        <td wire:key="td-{{ $key }}-{{ $stock->ticker }}" @class([
+                                            'whitespace-nowrap border-b border-navy-700 px-5 py-2.5 text-right',
+                                            'bg-accent/10 font-semibold' => in_array($stock->ticker, $best[$key] ?? [], true),
+                                        ])>
+                                            @if (! RatioCatalog::appliesTo($stock, $key))
+                                                <span class="text-subtle" title="{{ __('ratios.na_for_banks_hint') }}">{{ __('ratios.na_for_banks') }}</span>
+                                            @else
+                                                {{ RatioCatalog::format($key, RatioCatalog::value($stock, $key)) }}
+                                            @endif
+                                        </td>
+                                    @endforeach
+                                </tr>
+                            @endforeach
                         @endforeach
                     </tbody>
                 </table>

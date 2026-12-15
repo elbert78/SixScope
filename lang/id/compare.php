@@ -16,16 +16,12 @@ return [
     'rows' => [
         'price' => 'Harga',
         'change' => 'Perubahan',
-        'market_cap' => 'Kapitalisasi Pasar',
-        'pe_ratio' => 'Rasio P/E',
-        'dividend_yield' => 'Imbal Hasil Dividen',
-        'revenue_growth' => 'Pertumbuhan Pendapatan (YoY)',
         'sector' => 'Sektor',
     ],
-    'best_note' => 'Sel yang disorot menandai nilai terbaik pada satu baris (perubahan, kapitalisasi pasar, imbal hasil dividen, dan pertumbuhan pendapatan tertinggi; P/E positif terendah).',
+    'best_note' => 'Sel yang disorot menandai nilai terbaik pada satu baris: P/E, PBV, P/S, EV/EBITDA, dan DER terendah (hanya nilai positif) serta nilai tertinggi untuk rasio lainnya. Nilai kosong dan nilai yang sama tidak disorot.',
     'performance' => 'Kinerja',
     'no_history' => 'Data riwayat harga tidak tersedia untuk saham yang dipilih.',
-    'return_note' => 'Imbal hasil sejak awal rentang (0% = penutupan pertama dalam rentang)',
+    'return_note' => 'Kinerja terindeks (100 = penutupan pertama dalam rentang)',
     'chart_label' => 'Grafik kinerja ternormalisasi',
     'without_history' => 'Tidak ada riwayat harga untuk :tickers; tidak ditampilkan pada grafik.',
 ];

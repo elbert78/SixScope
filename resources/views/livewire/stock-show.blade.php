@@ -1,13 +1,4 @@
-@php
-    use App\Support\Format;
-
-    $indicators = [
-        [__('stock.market_cap'), Format::marketCap($stock->market_cap), $stock->market_cap, null],
-        [__('stock.pe_ratio'), Format::multiple($stock->pe_ratio), $stock->pe_ratio, null],
-        [__('stock.dividend_yield'), Format::percent($stock->dividend_yield), $stock->dividend_yield, null],
-        [__('stock.revenue_growth'), Format::percent($stock->revenue_growth, true), $stock->revenue_growth, __('stock.revenue_growth_note')],
-    ];
-@endphp
+@use('App\Support\Format')
 
 <div class="space-y-6">
     <x-card>
@@ -43,29 +34,45 @@
         </div>
     </x-card>
 
-    <x-card :title="__('stock.overview')">
-        <livewire:price-chart :subject="$stock" :key="'price-chart-'.$stock->ticker" />
-    </x-card>
+    <nav class="flex gap-1 border-b border-navy-700" role="tablist" aria-label="{{ __('stock.tabs.label') }}" data-stock-tabs>
+        @foreach (\App\Livewire\StockShow::TABS as $tabKey)
+            <button
+                type="button"
+                role="tab"
+                wire:click="setTab('{{ $tabKey }}')"
+                wire:key="tab-{{ $tabKey }}"
+                data-tab="{{ $tabKey }}"
+                aria-selected="{{ $activeTab === $tabKey ? 'true' : 'false' }}"
+                @class([
+                    '-mb-px border-b-2 px-4 py-2.5 text-sm font-medium transition',
+                    'border-accent text-white' => $activeTab === $tabKey,
+                    'border-transparent text-muted hover:text-white' => $activeTab !== $tabKey,
+                ])
+            >{{ __('stock.tabs.'.$tabKey) }}</button>
+        @endforeach
+        {{-- News tab (STK-10, step 3B): add 'news' to StockShow::TABS, a `stock.tabs.news` label, and a `news` case below. --}}
+    </nav>
 
-    <x-card :title="__('stock.key_indicators')">
-        <dl class="grid grid-cols-4 gap-4">
-            @foreach ($indicators as [$label, $display, $raw, $note])
-                <div class="rounded-xl border border-navy-700 bg-navy-950 p-4">
-                    <dt class="text-xs text-muted">
-                        {{ $label }}@if ($note) <span class="text-subtle">{{ $note }}</span>@endif
-                    </dt>
-                    <dd @class(['mt-1 text-lg font-semibold', 'text-subtle' => $raw === null])>
-                        {{ $display }}
-                        @if ($raw === null)
-                            <span class="ml-1 cursor-help align-middle text-xs font-normal text-subtle" title="{{ __('stock.unavailable_hint') }}">ⓘ</span>
-                        @endif
-                    </dd>
-                </div>
-            @endforeach
-        </dl>
-    </x-card>
-
-    <x-card :title="__('stock.about')">
-        <p class="text-sm leading-relaxed text-muted">{{ filled($stock->description) ? $stock->description : __('stock.no_description') }}</p>
-    </x-card>
+    <div role="tabpanel" data-tab-panel="{{ $activeTab }}" class="space-y-6">
+        @switch($activeTab)
+            @case('valuation')
+                @include('livewire.stock.valuation')
+                @break
+            @case('financials')
+                @include('livewire.stock.financials')
+                @break
+            @case('ownership')
+                @include('livewire.stock.ownership')
+                @break
+            @case('dividends')
+                @include('livewire.stock.dividends')
+                @break
+            @case('technical')
+                @include('livewire.stock.technical')
+                @break
+            {{-- @case('news') @include('livewire.stock.news') @break (STK-10, step 3B) --}}
+            @default
+                @include('livewire.stock.overview')
+        @endswitch
+    </div>
 </div>

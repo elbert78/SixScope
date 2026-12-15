@@ -81,13 +81,13 @@ class CompareTest extends TestCase
 
     public function test_table_shows_formatted_values_and_na(): void
     {
-        Stock::factory()->create([
+        Stock::factory()->withRatios(['pe' => 24.5, 'dividend_yield' => 2.1, 'revenue_growth' => 8.5])->create([
             'ticker' => 'BBCA', 'sector' => 'Financials', 'price' => 9875, 'previous_close' => 9750,
-            'market_cap' => 1_200_000_000_000_000, 'pe_ratio' => 24.5, 'dividend_yield' => 2.1, 'revenue_growth' => 8.5,
+            'market_cap' => 1_200_000_000_000_000,
         ]);
-        Stock::factory()->create([
+        Stock::factory()->withRatios(['pe' => null, 'dividend_yield' => 5.0, 'revenue_growth' => null])->create([
             'ticker' => 'BBRI', 'sector' => 'Financials', 'price' => 4500, 'previous_close' => 4500,
-            'market_cap' => 600_000_000_000_000, 'pe_ratio' => null, 'dividend_yield' => 5.0, 'revenue_growth' => null,
+            'market_cap' => 600_000_000_000_000,
         ]);
 
         Livewire::withQueryParams(['symbols' => 'BBCA,BBRI'])
@@ -100,17 +100,18 @@ class CompareTest extends TestCase
             ->assertSee('N/A')
             ->assertSee('5.00%')
             ->assertSee('+8.50%')
-            ->assertViewHas('best', fn ($best) => $best['dividend_yield'] === ['BBRI'] && $best['pe_ratio'] === []);
+            ->assertViewHas('best', fn ($best) => $best['dividend_yield'] === ['BBRI'] && $best['pe'] === []);
     }
 
-    public function test_best_pe_is_lowest_positive(): void
+    /** CMP-2 */
+    public function test_cmp_2_best_pe_is_lowest_positive(): void
     {
-        Stock::factory()->create(['ticker' => 'AAAA', 'pe_ratio' => -3]);
-        Stock::factory()->create(['ticker' => 'BBBB', 'pe_ratio' => 12]);
-        Stock::factory()->create(['ticker' => 'CCCC', 'pe_ratio' => 20]);
+        Stock::factory()->withRatios(['pe' => -3])->create(['ticker' => 'AAAA']);
+        Stock::factory()->withRatios(['pe' => 12])->create(['ticker' => 'BBBB']);
+        Stock::factory()->withRatios(['pe' => 20])->create(['ticker' => 'CCCC']);
 
         Livewire::withQueryParams(['symbols' => 'AAAA,BBBB,CCCC'])
             ->test(Compare::class)
-            ->assertViewHas('best', fn ($best) => $best['pe_ratio'] === ['BBBB']);
+            ->assertViewHas('best', fn ($best) => $best['pe'] === ['BBBB']);
     }
 }

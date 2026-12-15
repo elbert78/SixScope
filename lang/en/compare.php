@@ -16,16 +16,12 @@ return [
     'rows' => [
         'price' => 'Price',
         'change' => 'Change',
-        'market_cap' => 'Market Cap',
-        'pe_ratio' => 'P/E Ratio',
-        'dividend_yield' => 'Dividend Yield',
-        'revenue_growth' => 'Revenue Growth (YoY)',
         'sector' => 'Sector',
     ],
-    'best_note' => 'Highlighted cells mark the best value in a row (highest change, market cap, dividend yield and revenue growth; lowest positive P/E).',
+    'best_note' => 'Highlighted cells mark the best value in a row: the lowest P/E, PBV, P/S, EV/EBITDA and DER (positive values only) and the highest of the other ratios. Missing values and ties are not highlighted.',
     'performance' => 'Performance',
     'no_history' => 'Historical price data is not available for the selected stocks.',
-    'return_note' => 'Return since start of range (0% = first close in range)',
+    'return_note' => 'Indexed performance (100 = first close in range)',
     'chart_label' => 'Normalised performance chart',
     'without_history' => 'No price history for :tickers; not shown in the chart.',
 ];

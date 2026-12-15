@@ -45,7 +45,7 @@ class WatchlistTest extends TestCase
     {
         $user = User::factory()->create();
         $user->watchlistStocks()->attach(Stock::factory()->create([
-            'ticker' => 'GOTO', 'pe_ratio' => null, 'pb_ratio' => null, 'dividend_yield' => null, 'as_of' => null,
+            'ticker' => 'GOTO', 'as_of' => null,
         ]));
 
         $this->actingAs($user)->get('/watchlist')->assertSee('N/A');
@@ -80,10 +80,10 @@ class WatchlistTest extends TestCase
     }
 
     /** WL-2 */
-    public function test_wl_2_falls_back_to_the_stock_columns_without_ratios_and_shows_a_dash_without_events(): void
+    public function test_wl_2_shows_a_dash_without_events(): void
     {
         $user = User::factory()->create();
-        $stock = Stock::factory()->create(['ticker' => 'TLKM', 'pe_ratio' => 12.34, 'pb_ratio' => 2.5, 'dividend_yield' => 4.2]);
+        $stock = Stock::factory()->withRatios(['pe' => 12.34, 'pbv' => 2.5, 'dividend_yield' => 4.2])->create(['ticker' => 'TLKM']);
         $user->watchlistStocks()->attach($stock);
 
         $this->actingAs($user)->get('/watchlist')
@@ -97,8 +97,7 @@ class WatchlistTest extends TestCase
     public function test_wl_2_missing_ratios_show_na(): void
     {
         $user = User::factory()->create();
-        $stock = Stock::factory()->create(['pe_ratio' => null, 'pb_ratio' => null, 'dividend_yield' => null]);
-        StockRatio::factory()->create(['stock_id' => $stock->id, 'pe' => null, 'pbv' => null, 'dividend_yield' => null]);
+        $stock = Stock::factory()->withRatios(['pe' => null, 'pbv' => null, 'dividend_yield' => null])->create();
         $user->watchlistStocks()->attach($stock);
 
         Livewire::actingAs($user)->test(Watchlist::class)->assertSee('N/A');

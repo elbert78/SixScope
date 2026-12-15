@@ -1,6 +1,6 @@
 @use('App\Support\Format')
 @use('Illuminate\Support\Facades\Route')
-{{-- Card grid (OV-1, OV-2). Later phases add Heatmap, Portfolio, News and Upcoming cards here; unbuilt cards never render. --}}
+{{-- Card grid (OV-1, OV-2). Later phases add Heatmap, Portfolio and News cards here; unbuilt cards never render. --}}
 <div class="space-y-6">
     @if (! $hasData)
         <x-empty-state>{{ __('home.market_unavailable') }}</x-empty-state>
@@ -132,6 +132,38 @@
             @endforelse
             @if ($watchlist->isNotEmpty())
                 <p class="mt-3"><x-as-of :at="$watchlist->max('as_of')" /></p>
+            @endif
+        </x-card>
+
+        <x-card data-card="upcoming">
+            <div class="mb-4 flex items-center justify-between gap-3">
+                <h2 class="text-base font-semibold text-white">{{ __('home.upcoming') }}</h2>
+                @if (Route::has('calendar'))
+                    <a href="{{ route('calendar') }}" wire:navigate class="text-xs font-medium text-accent hover:underline">{{ __('home.view_all') }}</a>
+                @endif
+            </div>
+            @forelse ($upcoming->take(\App\Livewire\Home::UPCOMING_LIMIT) as $event)
+                <div class="flex items-center justify-between gap-3 rounded-xl px-2 py-2 text-sm" data-upcoming="{{ $event['type'] }}">
+                    <span class="min-w-0">
+                        <span class="block text-xs text-muted">{{ Format::date($event['date']) }}</span>
+                        @if ($event['ticker'])
+                            <a href="{{ route('stocks.show', $event['ticker']) }}" wire:navigate class="font-semibold text-accent hover:underline">{{ $event['ticker'] }}</a>
+                        @else
+                            <span class="font-semibold">{{ $event['reason'] ?? __('home.event_holiday') }}</span>
+                        @endif
+                    </span>
+                    <span class="shrink-0 text-right text-xs text-muted">
+                        {{ __('home.event_'.$event['type']) }}
+                        @if ($event['amount'] !== null)
+                            <span class="block text-sm text-white">Rp {{ Format::number($event['amount'], 2) }}</span>
+                        @endif
+                    </span>
+                </div>
+            @empty
+                <p class="text-sm text-muted">{{ __('home.upcoming_empty') }}</p>
+            @endforelse
+            @if ($upcoming->count() > \App\Livewire\Home::UPCOMING_LIMIT)
+                <p class="mt-2 text-xs text-subtle">{{ __('home.upcoming_more', ['count' => $upcoming->count() - \App\Livewire\Home::UPCOMING_LIMIT]) }}</p>
             @endif
         </x-card>
     </div>

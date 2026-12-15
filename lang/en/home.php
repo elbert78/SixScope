@@ -16,4 +16,10 @@ return [
     'traded_value' => 'Value :value',
     'no_data' => 'No data available.',
     'watchlist_empty' => 'Your Watchlist is empty.',
+    'upcoming' => 'Upcoming',
+    'upcoming_empty' => 'No events in the next 7 days.',
+    'event_dividend' => 'Ex-dividend',
+    'event_earnings' => 'Earnings',
+    'event_holiday' => 'IDX holiday',
+    'upcoming_more' => ':count more events',
 ];
