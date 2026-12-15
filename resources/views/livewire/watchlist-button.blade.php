@@ -1,3 +1,6 @@
+@php
+    $label = $watching ? __('watchlist.remove_button') : __('watchlist.add_button');
+@endphp
 <div @class(['inline-flex flex-col', 'items-start' => ! $compact])>
     <button type="button" wire:click="toggle" wire:loading.attr="disabled"
         @class([
@@ -5,11 +8,11 @@
             'btn' => ! $watching,
             '!px-2 !py-1 !text-xs' => $compact,
         ])
-        title="{{ $watching ? 'Remove from Watchlist' : 'Add to Watchlist' }}">
+        title="{{ $label }}">
         @if ($compact)
-            {{ $watching ? '★' : '☆' }}<span class="sr-only">{{ $watching ? 'Remove from Watchlist' : 'Add to Watchlist' }}</span>
+            {{ $watching ? '★' : '☆' }}<span class="sr-only">{{ $label }}</span>
         @else
-            {{ $watching ? '★ Remove from Watchlist' : '☆ Add to Watchlist' }}
+            {{ $watching ? '★' : '☆' }} {{ $label }}
         @endif
     </button>
     @if ($message)

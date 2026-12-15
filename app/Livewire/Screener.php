@@ -6,19 +6,13 @@ use App\Models\SavedScreen;
 use App\Support\StockScreen;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Validator;
-use Livewire\Attributes\Title;
 use Livewire\Attributes\Url;
 use Livewire\Component;
 
-#[Title('Screener')]
 class Screener extends Component
 {
-    public const INDICATORS = [
-        'market_cap' => 'Market Cap (Rp T)',
-        'pe' => 'P/E Ratio',
-        'dividend_yield' => 'Dividend Yield (%)',
-        'revenue_growth' => 'Revenue Growth (%)',
-    ];
+    /** Filterable indicators; labels live in `screener.indicators.<key>`. */
+    public const INDICATORS = ['market_cap', 'pe', 'dividend_yield', 'revenue_growth'];
 
     /** @var array<string, mixed> */
     #[Url(except: [])]
@@ -153,7 +147,7 @@ class Screener extends Component
     private function normalize(): void
     {
         $clean = [];
-        foreach (array_keys(self::INDICATORS) as $key) {
+        foreach (self::INDICATORS as $key) {
             foreach (['min', 'max'] as $bound) {
                 $value = $this->filters["{$key}_{$bound}"] ?? '';
                 $clean["{$key}_{$bound}"] = is_scalar($value) ? trim((string) $value) : '';
@@ -181,7 +175,7 @@ class Screener extends Component
     private function validator(): \Illuminate\Validation\Validator
     {
         $rules = [];
-        foreach (self::INDICATORS as $key => $label) {
+        foreach (self::INDICATORS as $key) {
             $rules["filters.{$key}_min"] = ['nullable', 'numeric'];
             $rules["filters.{$key}_max"] = ['nullable', 'numeric'];
         }
@@ -189,11 +183,12 @@ class Screener extends Component
         $validator = Validator::make(['filters' => $this->filters], $rules, [], $this->attributeLabels());
 
         $validator->after(function ($validator) {
-            foreach (self::INDICATORS as $key => $label) {
+            foreach (self::INDICATORS as $key) {
+                $label = __('screener.indicators.'.$key);
                 $min = $this->filters["{$key}_min"] ?? '';
                 $max = $this->filters["{$key}_max"] ?? '';
                 if (is_numeric($min) && is_numeric($max) && (float) $min > (float) $max) {
-                    $validator->errors()->add("filters.{$key}_min", "{$label}: minimum cannot be greater than maximum.");
+                    $validator->errors()->add("filters.{$key}_min", __('screener.min_greater_than_max', ['indicator' => $label]));
                 }
             }
         });
@@ -205,9 +200,10 @@ class Screener extends Component
     private function attributeLabels(): array
     {
         $labels = [];
-        foreach (self::INDICATORS as $key => $label) {
-            $labels["filters.{$key}_min"] = "minimum {$label}";
-            $labels["filters.{$key}_max"] = "maximum {$label}";
+        foreach (self::INDICATORS as $key) {
+            $label = __('screener.indicators.'.$key);
+            $labels["filters.{$key}_min"] = __('screener.minimum_indicator', ['indicator' => $label]);
+            $labels["filters.{$key}_max"] = __('screener.maximum_indicator', ['indicator' => $label]);
         }
 
         return $labels;
@@ -234,10 +230,14 @@ class Screener extends Component
             'stocks' => $stocks,
             'savedScreens' => Auth::check() ? Auth::user()->savedScreens()->orderBy('name')->get() : collect(),
             'columns' => [
-                'ticker' => 'Ticker', 'name' => 'Name', 'sector' => null, 'price' => 'Price',
-                'price_change_percent' => 'Change %', 'market_cap' => 'Market Cap',
-                'pe_ratio' => 'P/E', 'dividend_yield' => 'Div Yield', 'revenue_growth' => 'Rev Growth',
+                'ticker' => __('screener.columns.ticker'), 'name' => __('screener.columns.name'), 'sector' => null,
+                'price' => __('screener.columns.price'), 'price_change_percent' => __('screener.columns.change'),
+                'market_cap' => __('screener.columns.market_cap'), 'pe_ratio' => __('screener.columns.pe'),
+                'dividend_yield' => __('screener.columns.dividend_yield'), 'revenue_growth' => __('screener.columns.revenue_growth'),
             ],
+        ])->layout('components.layouts.app', [
+            'title' => __('screener.title'),
+            'breadcrumbs' => [__('nav.groups.main'), __('screener.title')],
         ]);
     }
 }

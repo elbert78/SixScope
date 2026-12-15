@@ -7,10 +7,8 @@ use App\Models\Invite;
 use App\Models\User;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\Rule;
-use Livewire\Attributes\Title;
 use Livewire\Component;
 
-#[Title('Users')]
 class Users extends Component
 {
     public string $inviteEmail = '';
@@ -102,6 +100,9 @@ class Users extends Component
             'users' => User::orderBy('name')->get(),
             'invites' => Invite::pending()->latest()->get(),
             'roles' => UserRole::cases(),
+        ])->layout('components.layouts.app', [
+            'title' => __('admin.users_title'),
+            'breadcrumbs' => [__('nav.items.admin'), __('admin.users_title')],
         ]);
     }
 }

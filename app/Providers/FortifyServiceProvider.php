@@ -5,6 +5,7 @@ namespace App\Providers;
 use App\Actions\Fortify\ResetUserPassword;
 use App\Http\Middleware\EnsureUserIsActive;
 use App\Http\Middleware\EnsureUserIsAdmin;
+use App\Http\Middleware\SetLocale;
 use App\Models\User;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
@@ -36,7 +37,7 @@ class FortifyServiceProvider extends ServiceProvider
             return null;
         });
 
-        Livewire::addPersistentMiddleware([EnsureUserIsActive::class, EnsureUserIsAdmin::class]);
+        Livewire::addPersistentMiddleware([EnsureUserIsActive::class, EnsureUserIsAdmin::class, SetLocale::class]);
 
         Fortify::loginView(fn () => view('auth.login'));
         Fortify::twoFactorChallengeView(fn () => view('auth.two-factor-challenge'));

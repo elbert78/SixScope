@@ -10,10 +10,8 @@ use Laravel\Fortify\Actions\ConfirmTwoFactorAuthentication;
 use Laravel\Fortify\Actions\DisableTwoFactorAuthentication;
 use Laravel\Fortify\Actions\EnableTwoFactorAuthentication;
 use Laravel\Fortify\Actions\GenerateNewRecoveryCodes;
-use Livewire\Attributes\Title;
 use Livewire\Component;
 
-#[Title('Settings')]
 class Settings extends Component
 {
     public const LOCALES = ['en', 'id'];
@@ -37,8 +35,6 @@ class Settings extends Component
     public ?string $profileMessage = null;
 
     public ?string $passwordMessage = null;
-
-    public ?string $localeMessage = null;
 
     public function mount(): void
     {
@@ -80,7 +76,11 @@ class Settings extends Component
         ]);
 
         Auth::user()->update($validated);
-        $this->localeMessage = __('settings.locale_updated');
+
+        // The sidebar and top bar sit outside this component, so reload the page in the new language.
+        app()->setLocale($validated['locale']);
+        session()->flash('status', __('settings.locale_updated'));
+        $this->redirectRoute('settings');
     }
 
     public function enableTwoFactor(EnableTwoFactorAuthentication $enable): void
@@ -131,6 +131,9 @@ class Settings extends Component
             'user' => $user,
             'twoFactorPending' => $user->two_factor_secret !== null && $user->two_factor_confirmed_at === null,
             'twoFactorEnabled' => $user->two_factor_secret !== null && $user->two_factor_confirmed_at !== null,
+        ])->layout('components.layouts.app', [
+            'title' => __('settings.title'),
+            'breadcrumbs' => [__('settings.title')],
         ]);
     }
 }

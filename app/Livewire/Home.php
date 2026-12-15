@@ -6,10 +6,8 @@ use App\Models\MarketIndex;
 use App\Models\Stock;
 use App\Support\StockScreen;
 use Illuminate\Support\Carbon;
-use Livewire\Attributes\Title;
 use Livewire\Component;
 
-#[Title('SixScope')]
 class Home extends Component
 {
     public function render()
@@ -44,6 +42,9 @@ class Home extends Component
             'featured' => $featured,
             'dataDate' => $dataDate,
             'hasData' => $featured->isNotEmpty() || $indices->isNotEmpty(),
+        ])->layout('components.layouts.app', [
+            'title' => __('nav.items.overview'),
+            'breadcrumbs' => [__('nav.groups.main'), __('nav.items.overview')],
         ]);
     }
 }

@@ -3,6 +3,7 @@
 namespace App\Livewire;
 
 use App\Models\Stock;
+use App\Support\ChartPalette;
 use App\Support\PriceRange;
 use Carbon\CarbonImmutable;
 use Livewire\Attributes\Locked;
@@ -65,7 +66,7 @@ class StockShow extends Component
                 'labels' => $points->map(fn ($p) => $p->date->toDateString())->all(),
                 'datasets' => [[
                     'label' => $this->stock->ticker,
-                    'color' => '#3b82f6',
+                    'color' => ChartPalette::SERIES[0],
                     'data' => $points->pluck('close')->all(),
                 ]],
             ],
@@ -75,6 +76,13 @@ class StockShow extends Component
     public function render()
     {
         return view('livewire.stock-show', ['chart' => $this->chartData()])
-            ->title($this->stock->ticker.' - '.$this->stock->name);
+            ->layout('components.layouts.app', [
+                'title' => $this->stock->ticker.' - '.$this->stock->name,
+                'breadcrumbs' => [
+                    __('nav.groups.main'),
+                    [__('nav.items.screener'), route('screener')],
+                    $this->stock->ticker,
+                ],
+            ]);
     }
 }

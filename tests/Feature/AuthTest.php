@@ -24,7 +24,7 @@ class AuthTest extends TestCase
         $user = User::factory()->create(['password' => 'password123']);
 
         $this->post('/login', ['email' => $user->email, 'password' => 'password123'])
-            ->assertRedirect('/watchlist');
+            ->assertRedirect('/');
 
         $this->assertAuthenticatedAs($user);
     }
@@ -78,7 +78,7 @@ class AuthTest extends TestCase
         $user = User::factory()->deactivated()->create(['password' => 'password123']);
         $user->update(['deactivated_at' => null]);
 
-        $this->post('/login', ['email' => $user->email, 'password' => 'password123'])->assertRedirect('/watchlist');
+        $this->post('/login', ['email' => $user->email, 'password' => 'password123'])->assertRedirect('/');
         $this->assertAuthenticatedAs($user);
     }
 

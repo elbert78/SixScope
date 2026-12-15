@@ -1,9 +1,7 @@
 <div class="mx-auto max-w-2xl space-y-6">
-    <h1 class="text-2xl font-bold">{{ __('settings.title') }}</h1>
-
-    <x-panel :title="__('settings.account_details')">
+    <x-card :title="__('settings.account_details')">
         @if ($profileMessage)
-            <div class="mb-4 rounded-lg border border-positive/40 bg-positive/10 px-3 py-2 text-sm text-positive" role="status">{{ $profileMessage }}</div>
+            <div class="alert-success mb-4" role="status">{{ $profileMessage }}</div>
         @endif
         <form wire:submit="updateProfile" class="space-y-4">
             <div>
@@ -18,11 +16,11 @@
             </div>
             <button type="submit" class="btn">{{ __('settings.save_changes') }}</button>
         </form>
-    </x-panel>
+    </x-card>
 
-    <x-panel :title="__('settings.change_password')">
+    <x-card :title="__('settings.change_password')">
         @if ($passwordMessage)
-            <div class="mb-4 rounded-lg border border-positive/40 bg-positive/10 px-3 py-2 text-sm text-positive" role="status">{{ $passwordMessage }}</div>
+            <div class="alert-success mb-4" role="status">{{ $passwordMessage }}</div>
         @endif
         <form wire:submit="updatePassword" class="space-y-4">
             <div>
@@ -41,12 +39,9 @@
             </div>
             <button type="submit" class="btn">{{ __('settings.update_password') }}</button>
         </form>
-    </x-panel>
+    </x-card>
 
-    <x-panel :title="__('settings.language')">
-        @if ($localeMessage)
-            <div class="mb-4 rounded-lg border border-positive/40 bg-positive/10 px-3 py-2 text-sm text-positive" role="status">{{ $localeMessage }}</div>
-        @endif
+    <x-card :title="__('settings.language')">
         <form wire:submit="updateLocale" class="space-y-4">
             <div>
                 <label for="locale" class="label">{{ __('settings.language_label') }}</label>
@@ -59,19 +54,19 @@
             </div>
             <button type="submit" class="btn">{{ __('settings.save_language') }}</button>
         </form>
-    </x-panel>
+    </x-card>
 
     @if ($user->isAdmin())
-        <x-panel :title="__('settings.two_factor.title')">
-            <p class="mb-4 text-sm text-gray-400">{{ __('settings.two_factor.intro') }}</p>
+        <x-card :title="__('settings.two_factor.title')">
+            <p class="mb-4 text-sm text-muted">{{ __('settings.two_factor.intro') }}</p>
 
             @if ($twoFactorEnabled)
                 <p class="mb-4 text-sm text-positive">{{ __('settings.two_factor.enabled') }}</p>
                 @if ($showRecoveryCodes)
                     <div class="mb-4">
                         <h3 class="label">{{ __('settings.two_factor.recovery_codes') }}</h3>
-                        <p class="mb-2 text-sm text-gray-400">{{ __('settings.two_factor.recovery_hint') }}</p>
-                        <ul class="rounded-lg border border-navy-600 bg-navy-900 p-3 font-mono text-sm">
+                        <p class="mb-2 text-sm text-muted">{{ __('settings.two_factor.recovery_hint') }}</p>
+                        <ul class="rounded-xl border border-line-strong bg-navy-950 p-3 font-mono text-sm">
                             @foreach ($user->recoveryCodes() as $code)
                                 <li>{{ $code }}</li>
                             @endforeach
@@ -86,9 +81,9 @@
                     <button type="button" wire:click="disableTwoFactor" class="btn-secondary">{{ __('settings.two_factor.disable') }}</button>
                 </div>
             @elseif ($twoFactorPending)
-                <p class="mb-3 text-sm text-gray-300">{{ __('settings.two_factor.pending') }}</p>
+                <p class="mb-3 text-sm text-muted">{{ __('settings.two_factor.pending') }}</p>
                 <div class="mb-3 inline-block rounded-lg bg-white p-2">{!! $user->twoFactorQrCodeSvg() !!}</div>
-                <p class="mb-4 font-mono text-sm text-gray-400">{{ __('settings.two_factor.secret', ['key' => decrypt($user->two_factor_secret)]) }}</p>
+                <p class="mb-4 font-mono text-sm text-muted">{{ __('settings.two_factor.secret', ['key' => decrypt($user->two_factor_secret)]) }}</p>
                 <form wire:submit="confirmTwoFactor" class="space-y-4">
                     <div>
                         <label for="twoFactorCode" class="label">{{ __('settings.two_factor.code') }}</label>
@@ -101,16 +96,16 @@
                     </div>
                 </form>
             @else
-                <p class="mb-4 text-sm text-gray-300">{{ __('settings.two_factor.disabled') }}</p>
+                <p class="mb-4 text-sm text-muted">{{ __('settings.two_factor.disabled') }}</p>
                 <button type="button" wire:click="enableTwoFactor" class="btn">{{ __('settings.two_factor.enable') }}</button>
             @endif
-        </x-panel>
+        </x-card>
     @endif
 
-    <x-panel :title="__('settings.session')">
+    <x-card :title="__('settings.session')">
         <form method="POST" action="{{ route('logout') }}">
             @csrf
             <button type="submit" class="btn-secondary">{{ __('settings.log_out') }}</button>
         </form>
-    </x-panel>
+    </x-card>
 </div>

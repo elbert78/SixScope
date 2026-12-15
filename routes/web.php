@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\InviteController;
+use App\Http\Controllers\LocaleController;
 use App\Livewire\Admin\Users;
 use App\Livewire\Compare;
 use App\Livewire\Home;
@@ -22,6 +23,7 @@ Route::middleware(['auth', 'active'])->group(function () {
     Route::get('/compare', Compare::class)->name('compare');
     Route::get('/watchlist', Watchlist::class)->name('watchlist');
     Route::get('/settings', Settings::class)->name('settings');
+    Route::post('/locale', LocaleController::class)->name('locale.update');
 
     Route::middleware('admin')->prefix('admin')->group(function () {
         Route::get('/users', Users::class)->name('admin.users');

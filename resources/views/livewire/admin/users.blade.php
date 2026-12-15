@@ -1,17 +1,14 @@
 <div class="space-y-6">
-    <div>
-        <h1 class="text-2xl font-bold">{{ __('admin.users_title') }}</h1>
-        <p class="text-sm text-gray-400">{{ __('admin.users_intro') }}</p>
-    </div>
+    <p class="text-sm text-muted">{{ __('admin.users_intro') }}</p>
 
     @if ($message)
-        <div class="rounded-lg border border-positive/40 bg-positive/10 px-4 py-3 text-sm text-positive" role="status">{{ $message }}</div>
+        <div class="alert-success" role="status">{{ $message }}</div>
     @endif
     @if ($error)
-        <div class="rounded-lg border border-negative/40 bg-negative/10 px-4 py-3 text-sm text-negative" role="alert">{{ $error }}</div>
+        <div class="alert-error" role="alert">{{ $error }}</div>
     @endif
 
-    <x-panel :title="__('admin.invite_title')">
+    <x-card :title="__('admin.invite_title')">
         <form wire:submit="invite" class="grid gap-4 sm:grid-cols-[1fr_auto_auto] sm:items-end">
             <div>
                 <label for="inviteEmail" class="label">{{ __('admin.invite_email') }}</label>
@@ -33,33 +30,33 @@
             <div class="mt-4">
                 <label for="inviteLink" class="label">{{ __('admin.invite_link') }}</label>
                 <input id="inviteLink" type="text" readonly value="{{ $inviteLink }}" class="input font-mono" onfocus="this.select()">
-                <p class="mt-1 text-xs text-gray-400">{{ __('admin.invite_link_hint') }}</p>
+                <p class="mt-1 text-xs text-muted">{{ __('admin.invite_link_hint') }}</p>
             </div>
         @endif
-    </x-panel>
+    </x-card>
 
-    <x-panel :title="__('admin.pending_invites')">
+    <x-card :title="__('admin.pending_invites')">
         @if ($invites->isEmpty())
-            <p class="text-sm text-gray-400">{{ __('admin.no_pending_invites') }}</p>
+            <p class="text-sm text-muted">{{ __('admin.no_pending_invites') }}</p>
         @else
             <ul class="divide-y divide-navy-700">
                 @foreach ($invites as $invite)
                     <li class="flex flex-wrap items-center justify-between gap-2 py-2 text-sm" wire:key="invite-{{ $invite->id }}">
-                        <span>{{ $invite->email }} <span class="text-gray-400">({{ __('admin.role_'.$invite->role->value) }})</span></span>
+                        <span>{{ $invite->email }} <span class="text-muted">({{ __('admin.role_'.$invite->role->value) }})</span></span>
                         <span class="flex items-center gap-3">
-                            <span class="text-gray-400">{{ __('admin.expires') }} {{ $invite->expires_at->format('j M Y') }}</span>
+                            <span class="text-muted">{{ __('admin.expires') }} {{ \App\Support\Format::date($invite->expires_at) }}</span>
                             <button type="button" wire:click="revokeInvite({{ $invite->id }})" class="btn-secondary">{{ __('admin.revoke') }}</button>
                         </span>
                     </li>
                 @endforeach
             </ul>
         @endif
-    </x-panel>
+    </x-card>
 
-    <x-panel :title="__('admin.users_list')">
+    <x-card :title="__('admin.users_list')">
         <div class="overflow-x-auto">
             <table class="w-full text-sm">
-                <thead class="text-left text-gray-400">
+                <thead class="table-head">
                     <tr>
                         <th class="py-2 pr-4">{{ __('admin.name') }}</th>
                         <th class="py-2 pr-4">{{ __('admin.email') }}</th>
@@ -73,7 +70,7 @@
                     @foreach ($users as $user)
                         @php($isSelf = $user->is(auth()->user()))
                         <tr wire:key="user-{{ $user->id }}">
-                            <td class="py-2 pr-4">{{ $user->name }}@if ($isSelf) <span class="text-gray-400">({{ __('admin.you') }})</span>@endif</td>
+                            <td class="py-2 pr-4">{{ $user->name }}@if ($isSelf) <span class="text-muted">({{ __('admin.you') }})</span>@endif</td>
                             <td class="py-2 pr-4">{{ $user->email }}</td>
                             <td class="py-2 pr-4">
                                 <select class="input" aria-label="{{ __('admin.role') }}" @disabled($isSelf)
@@ -90,7 +87,7 @@
                                     <span class="text-positive">{{ __('admin.status_active') }}</span>
                                 @endif
                             </td>
-                            <td class="py-2 pr-4">{{ $user->created_at->format('j M Y') }}</td>
+                            <td class="py-2 pr-4">{{ \App\Support\Format::date($user->created_at) }}</td>
                             <td class="py-2">
                                 @if ($user->isDeactivated())
                                     <button type="button" wire:click="reactivate({{ $user->id }})" class="btn-secondary">{{ __('admin.reactivate') }}</button>
@@ -103,5 +100,5 @@
                 </tbody>
             </table>
         </div>
-    </x-panel>
+    </x-card>
 </div>

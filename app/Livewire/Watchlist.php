@@ -3,10 +3,8 @@
 namespace App\Livewire;
 
 use Illuminate\Support\Facades\Auth;
-use Livewire\Attributes\Title;
 use Livewire\Component;
 
-#[Title('Watchlist')]
 class Watchlist extends Component
 {
     public ?string $message = null;
@@ -26,6 +24,9 @@ class Watchlist extends Component
     {
         return view('livewire.watchlist', [
             'stocks' => Auth::user()->watchlistStocks()->orderBy('ticker')->get(),
+        ])->layout('components.layouts.app', [
+            'title' => __('nav.items.watchlist'),
+            'breadcrumbs' => [__('nav.groups.mine'), __('nav.items.watchlist')],
         ]);
     }
 }

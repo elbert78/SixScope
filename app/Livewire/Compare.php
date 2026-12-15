@@ -4,20 +4,17 @@ namespace App\Livewire;
 
 use App\Models\Stock;
 use App\Models\StockPrice;
+use App\Support\ChartPalette;
 use App\Support\PriceRange;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 use Livewire\Attributes\Locked;
-use Livewire\Attributes\Title;
 use Livewire\Attributes\Url;
 use Livewire\Component;
 
-#[Title('Compare')]
 class Compare extends Component
 {
     public const MAX_STOCKS = 5;
-
-    private const COLORS = ['#3b82f6', '#f59e0b', '#22c55e', '#ec4899', '#a78bfa'];
 
     /** Comma-separated tickers; kept normalised (uppercase, unique, known, max 5). */
     #[Url(except: '')]
@@ -143,7 +140,7 @@ class Compare extends Component
 
             $series[] = [
                 'label' => $stock->ticker,
-                'color' => self::COLORS[$index % count(self::COLORS)],
+                'color' => ChartPalette::SERIES[$index % count(ChartPalette::SERIES)],
                 'returns' => $closes->map(fn ($close) => round(($close / $base - 1) * 100, 2)),
             ];
         }
@@ -212,6 +209,9 @@ class Compare extends Component
             'chart' => $this->chartData($stocks),
             'best' => $this->bestPerRow($stocks),
             'isFull' => count($selected) >= self::MAX_STOCKS,
+        ])->layout('components.layouts.app', [
+            'title' => __('compare.title'),
+            'breadcrumbs' => [__('nav.groups.main'), __('compare.title')],
         ]);
     }
 }

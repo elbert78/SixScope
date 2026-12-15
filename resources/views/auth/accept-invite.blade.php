@@ -1,4 +1,4 @@
-<x-layouts.app :title="__('auth.invite.heading')">
+<x-layouts.auth :title="__('auth.invite.heading')">
     <x-auth.card :heading="__('auth.invite.heading')" :subheading="__('auth.invite.subheading', ['email' => $invite->email])">
         <form method="POST" action="{{ route('invites.accept', $token) }}" class="space-y-4">
             @csrf
@@ -8,4 +8,4 @@
             <button type="submit" class="btn w-full">{{ __('auth.invite.submit') }}</button>
         </form>
     </x-auth.card>
-</x-layouts.app>
+</x-layouts.auth>

@@ -12,19 +12,30 @@ import {
 
 Chart.register(CategoryScale, LinearScale, LineController, LineElement, PointElement, Filler, Tooltip, Legend);
 
-const GRID = 'rgba(148, 163, 184, 0.12)';
-const TEXT = '#9ca3af';
+// Token hex values from resources/css/app.css (DES-5).
+const COLORS = {
+    grid: 'rgba(154, 167, 189, 0.12)', // muted
+    text: '#9aa7bd', // muted
+    tooltipBg: '#0f1a30', // navy-900
+    tooltipBorder: '#26355a', // line-strong
+    title: '#ffffff',
+    body: '#9aa7bd',
+};
 
-const formatRupiah = (value) => 'Rp ' + Math.round(value).toLocaleString('en-US');
-const formatPercent = (value) => (value > 0 ? '+' : '') + value.toFixed(2) + '%';
+// Follows the page language set by the SetLocale middleware.
+const locale = () => ((document.documentElement.lang || 'en').startsWith('id') ? 'id-ID' : 'en-US');
+
+const formatRupiah = (value) => 'Rp ' + Math.round(value).toLocaleString(locale());
+const formatPercent = (value) =>
+    (value > 0 ? '+' : '') + value.toLocaleString(locale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '%';
 
 const parseDate = (iso) => new Date(iso + 'T00:00:00');
-const formatDate = (iso, options) => parseDate(iso).toLocaleDateString('en-GB', options);
+const formatDate = (iso, options) => parseDate(iso).toLocaleDateString(locale(), options);
 
 /**
  * Payload (built in PHP):
  *   { mode: 'price' | 'percent', labels: ['2025-01-02', ...],
- *     datasets: [{ label: 'BBCA', color: '#3b82f6', data: [9875, null, ...] }] }
+ *     datasets: [{ label: 'BBCA', color: '#6fe3c5', data: [9875, null, ...] }] }
  */
 function buildConfig(payload) {
     const isPercent = payload.mode === 'percent';
@@ -39,7 +50,7 @@ function buildConfig(payload) {
                 label: dataset.label,
                 data: dataset.data,
                 borderColor: dataset.color,
-                backgroundColor: dataset.color + '22',
+                backgroundColor: dataset.color + '1f',
                 borderWidth: 2,
                 pointRadius: 0,
                 pointHoverRadius: 4,
@@ -57,7 +68,7 @@ function buildConfig(payload) {
                 x: {
                     grid: { display: false },
                     ticks: {
-                        color: TEXT,
+                        color: COLORS.text,
                         maxTicksLimit: 6,
                         maxRotation: 0,
                         callback(value) {
@@ -66,18 +77,18 @@ function buildConfig(payload) {
                     },
                 },
                 y: {
-                    grid: { color: GRID },
-                    ticks: { color: TEXT, callback: (value) => format(value) },
+                    grid: { color: COLORS.grid },
+                    ticks: { color: COLORS.text, callback: (value) => format(value) },
                 },
             },
             plugins: {
-                legend: { display: payload.datasets.length > 1, labels: { color: '#e5e7eb', boxWidth: 12 } },
+                legend: { display: payload.datasets.length > 1, labels: { color: COLORS.body, boxWidth: 12 } },
                 tooltip: {
-                    backgroundColor: '#0f1a30',
-                    borderColor: '#26355a',
+                    backgroundColor: COLORS.tooltipBg,
+                    borderColor: COLORS.tooltipBorder,
                     borderWidth: 1,
-                    titleColor: '#ffffff',
-                    bodyColor: '#e5e7eb',
+                    titleColor: COLORS.title,
+                    bodyColor: COLORS.body,
                     callbacks: {
                         title: (items) => formatDate(items[0].label, { day: 'numeric', month: 'short', year: 'numeric' }),
                         label: (item) =>

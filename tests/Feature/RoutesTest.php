@@ -55,12 +55,15 @@ class RoutesTest extends TestCase
         $this->post('/login', ['email' => $user->email, 'password' => 'password'])->assertRedirect('/settings');
     }
 
-    public function test_layout_shows_disclaimer_and_data_date(): void
+    /** NAV-5 */
+    public function test_nav_5_layout_shows_disclaimer_and_latest_as_of_time(): void
     {
-        Stock::factory()->create(['data_date' => '2026-11-30']);
+        Stock::factory()->create(['as_of' => '2026-12-15 07:15:00']);
+        Stock::factory()->create(['as_of' => '2026-12-14 07:15:00']);
 
         $this->actingAs(User::factory()->create())->get('/')
             ->assertSee('For research purposes only. Not investment advice.')
-            ->assertSee('Data as of 30 Nov 2026');
+            ->assertSee('14:15 WIB')
+            ->assertSee('delayed');
     }
 }
