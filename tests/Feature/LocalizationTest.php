@@ -39,8 +39,10 @@ class LocalizationTest extends TestCase
     /** I18N-3 */
     public function test_i18n_3_numbers_and_dates_change_with_the_language(): void
     {
+        $this->travelTo('2026-12-20 10:00:00');
         $stock = Stock::factory()->create([
             'ticker' => 'BBCA', 'price' => 9875, 'market_cap' => 1_234_500_000_000_000, 'data_date' => '2026-12-15',
+            'as_of' => '2026-12-15 07:15:00',
         ]);
 
         $this->actingAs(User::factory()->create(['locale' => 'en']))->get(route('stocks.show', $stock))

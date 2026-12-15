@@ -1,4 +1,6 @@
 <div class="space-y-6">
+    <x-admin-tabs />
+
     <p class="text-sm text-muted">{{ __('admin.users_intro') }}</p>
 
     @if ($message)

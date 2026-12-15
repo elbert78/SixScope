@@ -1,0 +1,346 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Livewire\PriceChart;
+use App\Livewire\StockShow;
+use App\Models\IndexPrice;
+use App\Models\IntradayPoint;
+use App\Models\MarketIndex;
+use App\Models\Stock;
+use App\Models\StockPrice;
+use App\Models\User;
+use Carbon\CarbonImmutable;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Livewire\Livewire;
+use Tests\TestCase;
+
+class PriceChartTest extends TestCase
+{
+    use RefreshDatabase;
+
+    /** Tuesday 2026-12-15, 10:30 WIB: a Session is open. */
+    private function duringSession(): void
+    {
+        $this->travelTo(CarbonImmutable::parse('2026-12-15 10:30:00', 'Asia/Jakarta'));
+    }
+
+    /** Tuesday 2026-12-15, 17:00 WIB: the Session is over. */
+    private function afterSession(): void
+    {
+        $this->travelTo(CarbonImmutable::parse('2026-12-15 17:00:00', 'Asia/Jakarta'));
+    }
+
+    /** A WIB wall-clock time as the UTC moment the app stores. */
+    private function wib(string $time): CarbonImmutable
+    {
+        return CarbonImmutable::parse($time, 'Asia/Jakarta')->utc();
+    }
+
+    /**
+     * @param  list<string>  $times  `Y-m-d H:i` in WIB
+     */
+    private function points(Stock|MarketIndex $subject, array $times, float $start = 9000): void
+    {
+        foreach ($times as $i => $time) {
+            IntradayPoint::create([
+                $subject instanceof Stock ? 'stock_id' : 'market_index_id' => $subject->id,
+                'price' => $start + $i * 10,
+                'volume' => 1000 * ($i + 1),
+                'as_of' => $this->wib($time),
+            ]);
+        }
+    }
+
+    private function dailyCloses(Stock $stock, int $days, string $end = '2026-12-14'): void
+    {
+        $last = CarbonImmutable::parse($end);
+
+        StockPrice::insert(collect(range(0, $days))->map(fn ($i) => [
+            'stock_id' => $stock->id, 'date' => $last->subDays($i)->toDateString(), 'close' => 1000 + $i,
+        ])->all());
+    }
+
+    private function chart(Stock|MarketIndex $subject, ?string $range = null): array
+    {
+        $component = Livewire::test(PriceChart::class, ['subject' => $subject]);
+
+        if ($range !== null) {
+            $component->call('setRange', $range);
+        }
+
+        return $component->viewData('chart');
+    }
+
+    /** CHART-1 */
+    public function test_chart_1_default_range_is_1d_during_a_session_and_1m_otherwise(): void
+    {
+        $stock = Stock::factory()->create();
+
+        $this->duringSession();
+        Livewire::test(PriceChart::class, ['subject' => $stock])->assertSet('range', '1D');
+
+        $this->afterSession();
+        Livewire::test(PriceChart::class, ['subject' => $stock])->assertSet('range', '1M');
+
+        // A weekend is never a Session.
+        $this->travelTo(CarbonImmutable::parse('2026-12-19 10:30:00', 'Asia/Jakarta'));
+        Livewire::test(PriceChart::class, ['subject' => $stock])->assertSet('range', '1M');
+    }
+
+    /** CHART-1 */
+    public function test_chart_1_offers_the_seven_ranges_in_order(): void
+    {
+        $this->afterSession();
+        $stock = Stock::factory()->create();
+
+        $this->assertSame(['1D', '1W', '1M', '3M', '6M', '1Y', '5Y'], array_keys($this->chart($stock)['availability']));
+    }
+
+    /** CHART-2 */
+    public function test_chart_2_one_day_draws_todays_intraday_points_only(): void
+    {
+        $this->duringSession();
+        $stock = Stock::factory()->create();
+        $this->points($stock, ['2026-12-14 15:00', '2026-12-15 09:00', '2026-12-15 09:15', '2026-12-15 10:15']);
+
+        $chart = $this->chart($stock);
+
+        $this->assertSame('1D', $chart['active']);
+        $this->assertSame('intraday', $chart['payload']['granularity']);
+        $this->assertSame(
+            ['2026-12-15T09:00:00+07:00', '2026-12-15T09:15:00+07:00', '2026-12-15T10:15:00+07:00'],
+            $chart['payload']['labels'],
+        );
+        $this->assertSame([9010.0, 9020.0, 9030.0], $chart['payload']['datasets'][0]['data']);
+    }
+
+    /** CHART-2 */
+    public function test_chart_2_one_day_falls_back_to_the_latest_trading_day_that_has_points(): void
+    {
+        // Wednesday morning before the open: today has no points, Tuesday does.
+        $this->travelTo(CarbonImmutable::parse('2026-12-16 08:00:00', 'Asia/Jakarta'));
+        $stock = Stock::factory()->create();
+        $this->points($stock, ['2026-12-14 15:00', '2026-12-15 09:00', '2026-12-15 15:45']);
+
+        $chart = $this->chart($stock, '1D');
+
+        $this->assertSame('1D', $chart['active']);
+        $this->assertSame(['2026-12-15T09:00:00+07:00', '2026-12-15T15:45:00+07:00'], $chart['payload']['labels']);
+    }
+
+    /** CHART-2 */
+    public function test_chart_2_one_week_covers_the_last_five_trading_days_of_intraday_points(): void
+    {
+        $this->afterSession();
+        $stock = Stock::factory()->create();
+        // Trading Days: Tue 8, Wed 9, Thu 10, Fri 11, Mon 14, Tue 15. The 8th is outside the last five.
+        $this->points($stock, [
+            '2026-12-08 10:00', '2026-12-09 10:00', '2026-12-10 10:00', '2026-12-11 10:00', '2026-12-14 10:00', '2026-12-15 10:00',
+        ]);
+
+        $chart = $this->chart($stock, '1W');
+
+        $this->assertSame('1W', $chart['active']);
+        $this->assertCount(5, $chart['payload']['labels']);
+        $this->assertSame('2026-12-09T10:00:00+07:00', $chart['payload']['labels'][0]);
+        $this->assertSame('2026-12-15T10:00:00+07:00', $chart['payload']['labels'][4]);
+    }
+
+    /** CHART-2 */
+    public function test_chart_2_longer_ranges_use_daily_closes(): void
+    {
+        $this->afterSession();
+        $stock = Stock::factory()->create();
+        $this->dailyCloses($stock, 400);
+
+        $chart = $this->chart($stock, '1M');
+
+        $this->assertSame('1M', $chart['active']);
+        $this->assertSame('daily', $chart['payload']['granularity']);
+        $this->assertCount(31, $chart['payload']['labels']);
+        $this->assertSame('2026-12-14', end($chart['payload']['labels']));
+
+        $this->assertSame('1Y', $this->chart($stock, '1Y')['active']);
+        $this->assertTrue($this->chart($stock)['availability']['1Y']);
+        $this->assertFalse($this->chart($stock)['availability']['5Y']);
+    }
+
+    /** CHART-2 */
+    public function test_chart_2_index_charts_use_index_prices_and_index_points(): void
+    {
+        $this->duringSession();
+        $index = MarketIndex::factory()->create(['symbol' => '^JKSE', 'name' => 'IHSG', 'value' => 7000, 'previous_close' => 6900]);
+        IndexPrice::factory()->create(['market_index_id' => $index->id, 'date' => '2026-12-14', 'close' => 6900]);
+        $this->points($index, ['2026-12-15 09:00', '2026-12-15 10:00'], 6950);
+
+        $chart = $this->chart($index);
+
+        $this->assertSame('1D', $chart['active']);
+        $this->assertSame([6950.0, 6960.0], $chart['payload']['datasets'][0]['data']);
+        $this->assertSame('IHSG', $chart['payload']['datasets'][0]['label']);
+    }
+
+    /** CHART-3 */
+    public function test_chart_3_shows_the_as_of_time_of_the_last_point(): void
+    {
+        $this->duringSession();
+        $stock = Stock::factory()->create();
+        $this->points($stock, ['2026-12-15 09:00', '2026-12-15 10:15']);
+
+        $component = Livewire::test(PriceChart::class, ['subject' => $stock]);
+
+        $this->assertTrue($component->viewData('chart')['asOf']->equalTo($this->wib('2026-12-15 10:15')));
+        $component->assertSee('As of 10:15 WIB · delayed');
+    }
+
+    /** CHART-3 */
+    public function test_chart_3_one_day_draws_the_previous_close_as_a_dashed_reference_dataset(): void
+    {
+        $this->duringSession();
+        $stock = Stock::factory()->create(['previous_close' => 9750, 'as_of' => now()]);
+        $this->points($stock, ['2026-12-15 09:00', '2026-12-15 10:00']);
+
+        $chart = $this->chart($stock);
+
+        $this->assertSame(9750.0, $chart['previousClose']);
+        $this->assertCount(2, $chart['payload']['datasets']);
+        $this->assertTrue($chart['payload']['datasets'][1]['reference']);
+        $this->assertSame([9750.0, 9750.0], $chart['payload']['datasets'][1]['data']);
+        // 9000 first point is below the previous close, the last point 9010.
+        $this->assertEqualsWithDelta((9010 - 9750) / 9750 * 100, $chart['change'], 0.001);
+    }
+
+    /** CHART-3 */
+    public function test_chart_3_previous_close_of_an_earlier_day_comes_from_the_daily_close_before_it(): void
+    {
+        $this->travelTo(CarbonImmutable::parse('2026-12-16 08:00:00', 'Asia/Jakarta'));
+        $stock = Stock::factory()->create(['previous_close' => 9750, 'as_of' => $this->wib('2026-12-15 15:50')]);
+        StockPrice::insert([
+            ['stock_id' => $stock->id, 'date' => '2026-12-14', 'close' => 9600],
+            ['stock_id' => $stock->id, 'date' => '2026-12-15', 'close' => 9800],
+        ]);
+        $this->points($stock, ['2026-12-15 09:00', '2026-12-15 15:00']);
+
+        // The stock's Quote is from the 15th, so its own previous close (9750) is used.
+        $this->assertSame(9750.0, $this->chart($stock, '1D')['previousClose']);
+
+        // An older day uses the last daily close before it.
+        $stock->update(['as_of' => $this->wib('2026-12-16 08:00')]);
+        $this->assertSame(9600.0, $this->chart($stock->fresh(), '1D')['previousClose']);
+    }
+
+    /** CHART-3 */
+    public function test_chart_3_other_ranges_have_no_previous_close_line(): void
+    {
+        $this->afterSession();
+        $stock = Stock::factory()->create();
+        $this->dailyCloses($stock, 60);
+
+        $chart = $this->chart($stock, '1M');
+
+        $this->assertNull($chart['previousClose']);
+        $this->assertCount(1, $chart['payload']['datasets']);
+    }
+
+    /** CHART-4 */
+    public function test_chart_4_ranges_without_data_are_disabled(): void
+    {
+        $this->afterSession();
+        $stock = Stock::factory()->create();
+        $this->dailyCloses($stock, 120); // about four months, no Intraday Points
+
+        $chart = $this->chart($stock);
+
+        $this->assertSame(
+            ['1D' => false, '1W' => false, '1M' => true, '3M' => true, '6M' => false, '1Y' => false, '5Y' => false],
+            $chart['availability'],
+        );
+        Livewire::test(PriceChart::class, ['subject' => $stock])->assertSeeHtml('disabled');
+    }
+
+    /** CHART-4 */
+    public function test_chart_4_one_week_needs_at_least_two_points(): void
+    {
+        $this->duringSession();
+        $stock = Stock::factory()->create();
+        $this->points($stock, ['2026-12-15 09:00']);
+
+        $availability = $this->chart($stock)['availability'];
+
+        $this->assertTrue($availability['1D']);
+        $this->assertFalse($availability['1W']);
+    }
+
+    /** CHART-1, CHART-4 */
+    public function test_chart_4_an_unavailable_range_falls_back_to_the_longest_available_one(): void
+    {
+        $this->afterSession();
+        $stock = Stock::factory()->create();
+        $this->dailyCloses($stock, 120);
+
+        $this->assertSame('3M', $this->chart($stock, '1Y')['active']);
+    }
+
+    /** CHART-1 */
+    public function test_chart_1_a_session_default_without_points_falls_back_to_daily_data(): void
+    {
+        $this->duringSession();
+        $stock = Stock::factory()->create();
+        $this->dailyCloses($stock, 60);
+
+        $this->assertSame('1M', $this->chart($stock)['active']);
+    }
+
+    public function test_an_invalid_range_is_rejected(): void
+    {
+        $this->afterSession();
+        $stock = Stock::factory()->create();
+        $this->dailyCloses($stock, 60);
+
+        Livewire::test(PriceChart::class, ['subject' => $stock])
+            ->call('setRange', '10Y')
+            ->assertSet('range', '1M')
+            ->assertNotDispatched('chart-data');
+    }
+
+    public function test_switching_range_dispatches_the_new_payload_for_this_component_only(): void
+    {
+        $this->afterSession();
+        $stock = Stock::factory()->create();
+        $this->dailyCloses($stock, 400);
+
+        $component = Livewire::test(PriceChart::class, ['subject' => $stock])->call('setRange', '1Y');
+
+        $component->assertDispatched('chart-data', fn (string $event, array $params) => $params['id'] === $component->id() && count($params['chart']['labels']) === 366);
+    }
+
+    public function test_chart_without_any_data_shows_an_empty_state(): void
+    {
+        $this->afterSession();
+
+        Livewire::test(PriceChart::class, ['subject' => Stock::factory()->create()])
+            ->assertSee('Price history is not available for this stock yet.')
+            ->assertViewHas('chart', fn ($chart) => $chart['hasData'] === false);
+    }
+
+    /** STK-2 */
+    public function test_stk_2_the_stock_page_embeds_the_price_chart_above_the_stats_and_description(): void
+    {
+        $this->afterSession();
+        $stock = Stock::factory()->create(['ticker' => 'BBCA']);
+        $this->dailyCloses($stock, 60);
+
+        $html = $this->actingAs(User::factory()->create())->get(route('stocks.show', $stock))->assertOk()->getContent();
+
+        $this->assertLessThan(strpos($html, 'data-price-chart') + 1, strpos($html, 'Overview'));
+        $this->assertLessThan(strpos($html, 'Key indicators'), strpos($html, 'data-price-chart'));
+        $this->assertLessThan(strpos($html, 'About the company'), strpos($html, 'Key indicators'));
+    }
+
+    /** STK-2 */
+    public function test_stk_2_stock_show_has_no_chart_state_of_its_own(): void
+    {
+        $this->assertFalse(property_exists(StockShow::class, 'range'));
+    }
+}

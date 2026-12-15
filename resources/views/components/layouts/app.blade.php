@@ -4,7 +4,6 @@
 --}}
 @php
     use App\Support\Format;
-    use Illuminate\Support\Carbon;
     use Illuminate\Support\Facades\Route;
 
     $user = auth()->user();
@@ -20,13 +19,7 @@
     $footerItems = $visible(config('navigation.footer'));
 
     $latestQuote = \App\Models\Stock::max('as_of');
-    $asOf = $latestQuote ? Carbon::parse($latestQuote) : null;
-    $asOfLabel = null;
-    if ($asOf) {
-        $asOfLabel = $asOf->copy()->setTimezone(Format::DISPLAY_TIMEZONE)->isToday()
-            ? Format::time($asOf)
-            : Format::date($asOf->copy()->setTimezone(Format::DISPLAY_TIMEZONE)).' '.Format::time($asOf);
-    }
+    $asOfLabel = Format::asOf($latestQuote);
 
     $locales = \App\Livewire\Settings::LOCALES;
     $currentLocale = Format::locale();

@@ -169,6 +169,20 @@ class Format
         return $moment->copy()->setTimezone(self::DISPLAY_TIMEZONE)->format('H:i').' WIB';
     }
 
+    /**
+     * The As Of label of a Quote or chart point (DATA-11): `14:15 WIB` today, `15 Dec 2026 14:15 WIB` on another day.
+     */
+    public static function asOf(CarbonInterface|string|null $value): ?string
+    {
+        if ($value === null || $value === '') {
+            return null;
+        }
+
+        $moment = ($value instanceof CarbonInterface ? $value : Carbon::parse($value))->copy()->setTimezone(self::DISPLAY_TIMEZONE);
+
+        return $moment->isToday() ? self::time($moment) : self::date($moment).' '.self::time($moment);
+    }
+
     public static function changeClass(?float $value): string
     {
         return match (true) {

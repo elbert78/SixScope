@@ -2,6 +2,8 @@
 
 use App\Http\Controllers\InviteController;
 use App\Http\Controllers\LocaleController;
+use App\Livewire\Admin\Sync;
+use App\Livewire\Admin\Universe;
 use App\Livewire\Admin\Users;
 use App\Livewire\Compare;
 use App\Livewire\Home;
@@ -27,5 +29,7 @@ Route::middleware(['auth', 'active'])->group(function () {
 
     Route::middleware('admin')->prefix('admin')->group(function () {
         Route::get('/users', Users::class)->name('admin.users');
+        Route::get('/universe', Universe::class)->name('admin.universe');
+        Route::get('/sync', Sync::class)->name('admin.sync');
     });
 });

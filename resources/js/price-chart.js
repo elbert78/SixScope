@@ -29,35 +29,77 @@ const formatRupiah = (value) => 'Rp ' + Math.round(value).toLocaleString(locale(
 const formatPercent = (value) =>
     (value > 0 ? '+' : '') + value.toLocaleString(locale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '%';
 
-const parseDate = (iso) => new Date(iso + 'T00:00:00');
-const formatDate = (iso, options) => parseDate(iso).toLocaleDateString(locale(), options);
+const TIMEZONE = 'Asia/Jakarta';
+
+// Daily labels are `YYYY-MM-DD`; intraday labels are ISO timestamps with the Jakarta offset.
+const toDate = (label) => (label.length === 10 ? new Date(label + 'T00:00:00') : new Date(label));
+const formatLabel = (label, options) =>
+    toDate(label).toLocaleString(locale(), label.length === 10 ? options : { ...options, timeZone: TIMEZONE });
+
+const TIME = { hour: '2-digit', minute: '2-digit', hour12: false };
+const DAY = { day: 'numeric', month: 'short' };
+const MONTH_YEAR = { month: 'short', year: '2-digit' };
+const FULL_DATE = { day: 'numeric', month: 'short', year: 'numeric' };
+
+// X-axis tick format per range: 1D shows times, 1W and short ranges show days, long ranges months.
+const tickOptions = (payload) =>
+    ({ '1D': TIME, '1W': DAY, '1M': DAY, '3M': DAY, '6M': MONTH_YEAR })[payload.range] ?? MONTH_YEAR;
+
+// Gradient area fill under the line, from the series colour to transparent.
+const areaFill = (color) => (context) => {
+    const { chart } = context;
+    if (!chart.chartArea) {
+        return color + '1f';
+    }
+    const gradient = chart.ctx.createLinearGradient(0, chart.chartArea.top, 0, chart.chartArea.bottom);
+    gradient.addColorStop(0, color + '40');
+    gradient.addColorStop(1, color + '00');
+    return gradient;
+};
 
 /**
  * Payload (built in PHP):
- *   { mode: 'price' | 'percent', labels: ['2025-01-02', ...],
- *     datasets: [{ label: 'BBCA', color: '#6fe3c5', data: [9875, null, ...] }] }
+ *   { mode: 'price' | 'percent', granularity?: 'daily' | 'intraday', range?: '1D' | ..., labels: [...],
+ *     datasets: [{ label, color, data: [...], reference?: true }] }
+ * A `reference` dataset (the previous close) is drawn dashed, without fill, and left out of tooltip and legend.
  */
 function buildConfig(payload) {
     const isPercent = payload.mode === 'percent';
     const format = isPercent ? formatPercent : formatRupiah;
-    const single = payload.datasets.length === 1;
+    const series = payload.datasets.filter((dataset) => !dataset.reference);
+    const single = series.length === 1;
+    const intraday = payload.granularity === 'intraday';
 
     return {
         type: 'line',
         data: {
             labels: payload.labels,
-            datasets: payload.datasets.map((dataset) => ({
-                label: dataset.label,
-                data: dataset.data,
-                borderColor: dataset.color,
-                backgroundColor: dataset.color + '1f',
-                borderWidth: 2,
-                pointRadius: 0,
-                pointHoverRadius: 4,
-                tension: 0.1,
-                spanGaps: true,
-                fill: single && !isPercent,
-            })),
+            datasets: payload.datasets.map((dataset) =>
+                dataset.reference
+                    ? {
+                          label: dataset.label,
+                          data: dataset.data,
+                          reference: true,
+                          borderColor: dataset.color,
+                          borderWidth: 1,
+                          borderDash: [6, 4],
+                          pointRadius: 0,
+                          pointHoverRadius: 0,
+                          fill: false,
+                      }
+                    : {
+                          label: dataset.label,
+                          data: dataset.data,
+                          borderColor: dataset.color,
+                          backgroundColor: single && !isPercent ? areaFill(dataset.color) : dataset.color + '1f',
+                          borderWidth: 2,
+                          pointRadius: 0,
+                          pointHoverRadius: 4,
+                          tension: intraday ? 0 : 0.1,
+                          spanGaps: true,
+                          fill: single && !isPercent ? 'origin' : false,
+                      },
+            ),
         },
         options: {
             responsive: true,
@@ -72,7 +114,7 @@ function buildConfig(payload) {
                         maxTicksLimit: 6,
                         maxRotation: 0,
                         callback(value) {
-                            return formatDate(this.getLabelForValue(value), { month: 'short', year: '2-digit' });
+                            return formatLabel(this.getLabelForValue(value), tickOptions(payload));
                         },
                     },
                 },
@@ -82,15 +124,16 @@ function buildConfig(payload) {
                 },
             },
             plugins: {
-                legend: { display: payload.datasets.length > 1, labels: { color: COLORS.body, boxWidth: 12 } },
+                legend: { display: series.length > 1, labels: { color: COLORS.body, boxWidth: 12, filter: (item, data) => !data.datasets[item.datasetIndex].reference } },
                 tooltip: {
                     backgroundColor: COLORS.tooltipBg,
                     borderColor: COLORS.tooltipBorder,
                     borderWidth: 1,
                     titleColor: COLORS.title,
                     bodyColor: COLORS.body,
+                    filter: (item) => !item.dataset.reference,
                     callbacks: {
-                        title: (items) => formatDate(items[0].label, { day: 'numeric', month: 'short', year: 'numeric' }),
+                        title: (items) => formatLabel(items[0].label, intraday ? { ...FULL_DATE, ...TIME } : FULL_DATE),
                         label: (item) =>
                             item.parsed.y === null
                                 ? null

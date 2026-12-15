@@ -8,9 +8,15 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Validator;
 use Livewire\Attributes\Url;
 use Livewire\Component;
+use Livewire\WithPagination;
 
 class Screener extends Component
 {
+    use WithPagination;
+
+    /** Results per page (SCR-6). */
+    public const PER_PAGE = 50;
+
     /** Filterable indicators; labels live in `screener.indicators.<key>`. */
     public const INDICATORS = ['market_cap', 'pe', 'dividend_yield', 'revenue_growth'];
 
@@ -39,17 +45,25 @@ class Screener extends Component
 
     public function updatedFilters(): void
     {
+        $this->resetPage();
         $this->normalize();
         $this->validateFilters();
     }
 
+    public function updatedSearch(): void
+    {
+        $this->resetPage();
+    }
+
     public function updatedSortBy(): void
     {
+        $this->resetPage();
         $this->normalize();
     }
 
     public function updatedSortDirection(): void
     {
+        $this->resetPage();
         $this->normalize();
     }
 
@@ -65,10 +79,13 @@ class Screener extends Component
             $this->sortBy = $column;
             $this->sortDirection = 'asc';
         }
+
+        $this->resetPage();
     }
 
     public function resetFilters(): void
     {
+        $this->resetPage();
         $this->reset('filters', 'search', 'sortBy', 'sortDirection');
         $this->normalize();
         $this->resetErrorBag();
@@ -123,6 +140,7 @@ class Screener extends Component
         $screen = $this->ownedScreen($id);
 
         $this->resetErrorBag();
+        $this->resetPage();
         $this->filters = $screen->filters ?? [];
         $this->sortBy = (string) $screen->sort_by;
         $this->sortDirection = (string) $screen->sort_direction;
@@ -224,7 +242,7 @@ class Screener extends Component
         // Invalid filters (non-numeric or min > max) are not applied.
         $filters = $this->validator()->fails() ? [] : $this->filters;
 
-        $stocks = StockScreen::query($filters, $this->search, $this->sortBy ?: null, $this->sortDirection)->get();
+        $stocks = StockScreen::query($filters, $this->search, $this->sortBy ?: null, $this->sortDirection)->paginate(self::PER_PAGE);
 
         return view('livewire.screener', [
             'stocks' => $stocks,

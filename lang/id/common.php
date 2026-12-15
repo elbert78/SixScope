@@ -8,4 +8,9 @@ return [
     'no_matching_stocks' => 'Tidak ada saham yang cocok',
     'remove' => 'Hapus',
     'cancel' => 'Batal',
+    'pagination' => 'Halaman',
+    'showing' => 'Menampilkan :from-:to dari :total',
+    'previous' => 'Sebelumnya',
+    'next' => 'Berikutnya',
+    'page_of' => 'Halaman :page dari :last',
 ];

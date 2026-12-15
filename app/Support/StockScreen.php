@@ -6,7 +6,7 @@ use App\Models\Stock;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
- * Shared Screen query used by the Screener, Home and Watchlist pages.
+ * Shared Screen query used by the Screener and the Overview movers. Inactive stocks are never part of a Screen.
  */
 class StockScreen
 {
@@ -38,7 +38,7 @@ class StockScreen
         ?string $sortBy = null,
         string $direction = 'asc',
     ): Builder {
-        $query = Stock::query()->search($search);
+        $query = Stock::query()->active()->search($search);
 
         foreach (self::FILTERS as $key => [$column, $multiplier]) {
             $min = self::bound($filters["{$key}_min"] ?? null);

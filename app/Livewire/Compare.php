@@ -38,7 +38,7 @@ class Compare extends Component
             ->unique()
             ->values();
 
-        $known = Stock::whereIn('ticker', $requested)->pluck('ticker');
+        $known = Stock::active()->whereIn('ticker', $requested)->pluck('ticker');
         $valid = $requested->filter(fn ($ticker) => $known->contains($ticker))->values();
 
         $this->ignored = $requested->diff($valid)->values()->all();
@@ -57,7 +57,7 @@ class Compare extends Component
         $ticker = strtoupper(trim($ticker));
         $tickers = $this->tickers();
 
-        if (count($tickers) >= self::MAX_STOCKS || in_array($ticker, $tickers, true) || ! Stock::where('ticker', $ticker)->exists()) {
+        if (count($tickers) >= self::MAX_STOCKS || in_array($ticker, $tickers, true) || ! Stock::active()->where('ticker', $ticker)->exists()) {
             return;
         }
 
@@ -93,7 +93,7 @@ class Compare extends Component
     protected function selectedStocks(): Collection
     {
         $tickers = $this->tickers();
-        $stocks = Stock::whereIn('ticker', $tickers)->get()->keyBy('ticker');
+        $stocks = Stock::active()->whereIn('ticker', $tickers)->get()->keyBy('ticker');
 
         return collect($tickers)->map(fn ($ticker) => $stocks->get($ticker))->filter()->values();
     }
@@ -201,7 +201,7 @@ class Compare extends Component
 
         $results = trim($this->search) === '' || count($selected) >= self::MAX_STOCKS
             ? collect()
-            : Stock::search($this->search)->whereNotIn('ticker', $selected)->orderBy('ticker')->limit(8)->get();
+            : Stock::active()->search($this->search)->whereNotIn('ticker', $selected)->orderBy('ticker')->limit(8)->get();
 
         return view('livewire.compare', [
             'stocks' => $stocks,

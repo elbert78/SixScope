@@ -59,7 +59,7 @@
         </div>
     </x-card>
 
-    <p class="text-sm text-muted" aria-live="polite">{{ trans_choice('screener.found', $stocks->count(), ['count' => Format::number((float) $stocks->count())]) }}</p>
+    <p class="text-sm text-muted" aria-live="polite">{{ trans_choice('screener.found', $stocks->total(), ['count' => Format::number((float) $stocks->total())]) }}</p>
 
     @if ($stocks->isEmpty())
         <x-empty-state>
@@ -106,5 +106,7 @@
                 </tbody>
             </table>
         </x-card>
+
+        {{ $stocks->links('pagination.compact') }}
     @endif
 </div>

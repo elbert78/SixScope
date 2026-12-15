@@ -8,4 +8,9 @@ return [
     'no_matching_stocks' => 'No matching stocks',
     'remove' => 'Remove',
     'cancel' => 'Cancel',
+    'pagination' => 'Pagination',
+    'showing' => 'Showing :from-:to of :total',
+    'previous' => 'Previous',
+    'next' => 'Next',
+    'page_of' => 'Page :page of :last',
 ];
