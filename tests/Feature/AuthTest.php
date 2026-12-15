@@ -18,12 +18,13 @@ class AuthTest extends TestCase
         $this->withoutVite();
     }
 
-    public function test_user_can_log_in(): void
+    /** AUTH-1 */
+    public function test_auth_1_user_can_log_in(): void
     {
         $user = User::factory()->create(['password' => 'password123']);
 
         $this->post('/login', ['email' => $user->email, 'password' => 'password123'])
-            ->assertRedirect('/watchlist');
+            ->assertRedirect('/');
 
         $this->assertAuthenticatedAs($user);
     }
@@ -39,45 +40,46 @@ class AuthTest extends TestCase
         $this->assertGuest();
     }
 
-    public function test_user_can_register(): void
+    public function test_auth_2_register_route_is_gone(): void
     {
-        $this->post('/register', [
-            'name' => 'Jane Doe',
-            'email' => 'jane@example.com',
-            'password' => 'password123',
-            'password_confirmation' => 'password123',
-        ])->assertRedirect('/watchlist');
-
-        $this->assertDatabaseHas('users', ['email' => 'jane@example.com', 'name' => 'Jane Doe']);
-        $this->assertAuthenticated();
-    }
-
-    public function test_registration_rejects_duplicate_email(): void
-    {
-        User::factory()->create(['email' => 'jane@example.com']);
-
+        $this->get('/register')->assertNotFound();
         $this->post('/register', [
             'name' => 'Jane', 'email' => 'jane@example.com',
             'password' => 'password123', 'password_confirmation' => 'password123',
-        ])->assertSessionHasErrors('email');
+        ])->assertNotFound();
+
+        $this->assertDatabaseMissing('users', ['email' => 'jane@example.com']);
     }
 
-    public function test_registration_rejects_mismatched_password(): void
+    public function test_auth_6_deactivated_user_cannot_log_in(): void
     {
-        $this->post('/register', [
-            'name' => 'Jane', 'email' => 'jane@example.com',
-            'password' => 'password123', 'password_confirmation' => 'different123',
-        ])->assertSessionHasErrors('password');
-    }
+        $user = User::factory()->deactivated()->create(['password' => 'password123']);
 
-    public function test_registration_rejects_short_password(): void
-    {
-        $this->post('/register', [
-            'name' => 'Jane', 'email' => 'jane@example.com',
-            'password' => 'short', 'password_confirmation' => 'short',
-        ])->assertSessionHasErrors('password');
+        $this->from('/login')->post('/login', ['email' => $user->email, 'password' => 'password123'])
+            ->assertRedirect('/login')
+            ->assertSessionHasErrors('email');
 
         $this->assertGuest();
+    }
+
+    public function test_auth_6_deactivated_user_is_logged_out_on_next_request(): void
+    {
+        $user = User::factory()->create();
+        $this->actingAs($user)->get('/watchlist')->assertOk();
+
+        $user->update(['deactivated_at' => now()]);
+
+        $this->get('/watchlist')->assertRedirect('/login');
+        $this->assertGuest();
+    }
+
+    public function test_auth_6_reactivated_user_can_log_in_again(): void
+    {
+        $user = User::factory()->deactivated()->create(['password' => 'password123']);
+        $user->update(['deactivated_at' => null]);
+
+        $this->post('/login', ['email' => $user->email, 'password' => 'password123'])->assertRedirect('/');
+        $this->assertAuthenticatedAs($user);
     }
 
     public function test_user_can_log_out(): void
@@ -87,7 +89,8 @@ class AuthTest extends TestCase
         $this->assertGuest();
     }
 
-    public function test_password_reset_link_can_be_requested_and_used(): void
+    /** AUTH-7 */
+    public function test_auth_7_password_reset_link_can_be_requested_and_used(): void
     {
         Notification::fake();
         $user = User::factory()->create();
@@ -112,7 +115,6 @@ class AuthTest extends TestCase
     public function test_auth_pages_render(): void
     {
         $this->get('/login')->assertOk()->assertSee('Welcome back');
-        $this->get('/register')->assertOk()->assertSee('Create your account');
         $this->get('/forgot-password')->assertOk()->assertSee('Forgot your password?');
     }
 }

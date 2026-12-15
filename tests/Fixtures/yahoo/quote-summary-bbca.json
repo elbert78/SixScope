@@ -1,0 +1,406 @@
+{
+ "quoteSummary": {
+  "result": [
+   {
+    "price": {
+     "regularMarketPrice": {
+      "raw": 9065.0,
+      "fmt": "9,065.00"
+     },
+     "marketCap": {
+      "raw": 1117000000000000.0,
+      "fmt": "1.12Q"
+     },
+     "averageDailyVolume3Month": {
+      "raw": 88000000,
+      "fmt": "88000000"
+     }
+    },
+    "summaryDetail": {
+     "trailingPE": {
+      "raw": 12.2,
+      "fmt": "12.20"
+     },
+     "priceToSalesTrailing12Months": {
+      "raw": 6.1,
+      "fmt": "6.10"
+     },
+     "marketCap": {
+      "raw": 1117000000000000.0,
+      "fmt": "1.12Q"
+     },
+     "dividendYield": {
+      "raw": 0.0237,
+      "fmt": "2.37%"
+     },
+     "trailingAnnualDividendRate": {
+      "raw": 215.0,
+      "fmt": "215.0"
+     },
+     "payoutRatio": {
+      "raw": 0.55,
+      "fmt": "55.00%"
+     },
+     "exDividendDate": {
+      "raw": 1796835600,
+      "fmt": "2026-12-10"
+     },
+     "beta": {
+      "raw": 0.82,
+      "fmt": "0.82"
+     },
+     "fiftyTwoWeekHigh": {
+      "raw": 10250.0,
+      "fmt": "10250.0"
+     },
+     "fiftyTwoWeekLow": {
+      "raw": 7800.0,
+      "fmt": "7800.0"
+     },
+     "averageVolume": {
+      "raw": 91000000,
+      "fmt": "91000000"
+     }
+    },
+    "defaultKeyStatistics": {
+     "trailingEps": {
+      "raw": 743.0,
+      "fmt": "743.0"
+     },
+     "bookValue": {
+      "raw": 2924.0,
+      "fmt": "2924.0"
+     },
+     "priceToBook": {
+      "raw": 3.1,
+      "fmt": "3.1"
+     },
+     "enterpriseToEbitda": {},
+     "sharesOutstanding": {
+      "raw": 123280000000.0,
+      "fmt": "123280000000.0"
+     },
+     "floatShares": {
+      "raw": 51000000000.0,
+      "fmt": "51000000000.0"
+     }
+    },
+    "financialData": {
+     "returnOnEquity": {
+      "raw": 0.21,
+      "fmt": "21.00%"
+     },
+     "returnOnAssets": {
+      "raw": 0.034,
+      "fmt": "0.034"
+     },
+     "grossMargins": {
+      "raw": 0.0,
+      "fmt": "0.0"
+     },
+     "operatingMargins": {
+      "raw": 0.62,
+      "fmt": "0.62"
+     },
+     "profitMargins": {
+      "raw": 0.49,
+      "fmt": "0.49"
+     },
+     "revenueGrowth": {
+      "raw": 0.08,
+      "fmt": "0.08"
+     },
+     "earningsGrowth": {
+      "raw": 0.06,
+      "fmt": "0.06"
+     },
+     "debtToEquity": {},
+     "currentRatio": {},
+     "totalDebt": {
+      "raw": 35000000000000.0,
+      "fmt": "35000000000000.0"
+     },
+     "totalCash": {
+      "raw": 210000000000000.0,
+      "fmt": "210000000000000.0"
+     }
+    },
+    "assetProfile": {
+     "sector": "Financial Services",
+     "industry": "Banks - Regional",
+     "longBusinessSummary": "PT Bank Central Asia Tbk provides banking products and services in Indonesia."
+    },
+    "majorHoldersBreakdown": {
+     "maxAge": 1,
+     "insidersPercentHeld": {
+      "raw": 0.5476,
+      "fmt": "0.5476"
+     },
+     "institutionsPercentHeld": {
+      "raw": 0.2234,
+      "fmt": "0.2234"
+     },
+     "institutionsFloatPercentHeld": {
+      "raw": 0.4938,
+      "fmt": "0.4938"
+     },
+     "institutionsCount": {
+      "raw": 214,
+      "fmt": "214"
+     }
+    },
+    "calendarEvents": {
+     "maxAge": 1,
+     "earnings": {
+      "earningsDate": [
+       {
+        "raw": 1800982800,
+        "fmt": "2027-01-27"
+       },
+       {
+        "raw": 1801155600,
+        "fmt": "2027-01-29"
+       }
+      ]
+     },
+     "exDividendDate": {
+      "raw": 1804784400,
+      "fmt": "2027-03-12"
+     }
+    },
+    "incomeStatementHistoryQuarterly": {
+     "incomeStatementHistory": [
+      {
+       "maxAge": 1,
+       "endDate": {
+        "raw": 1790701200,
+        "fmt": "2026-09-30"
+       },
+       "totalRevenue": {
+        "raw": 30000000000000.0,
+        "fmt": "30000000000000.0"
+       },
+       "netIncome": {
+        "raw": 14000000000000.0,
+        "fmt": "14000000000000.0"
+       },
+       "grossProfit": {},
+       "operatingIncome": {
+        "raw": 18000000000000.0,
+        "fmt": "18000000000000.0"
+       }
+      },
+      {
+       "maxAge": 1,
+       "endDate": {
+        "raw": 1782752400,
+        "fmt": "2026-06-30"
+       },
+       "totalRevenue": {
+        "raw": 31000000000000.0,
+        "fmt": "31000000000000.0"
+       },
+       "netIncome": {
+        "raw": 14500000000000.0,
+        "fmt": "14500000000000.0"
+       },
+       "grossProfit": {},
+       "operatingIncome": {
+        "raw": 18000000000000.0,
+        "fmt": "18000000000000.0"
+       }
+      },
+      {
+       "maxAge": 1,
+       "endDate": {
+        "raw": 1774890000,
+        "fmt": "2026-03-31"
+       },
+       "totalRevenue": {
+        "raw": 32000000000000.0,
+        "fmt": "32000000000000.0"
+       },
+       "netIncome": {
+        "raw": 15000000000000.0,
+        "fmt": "15000000000000.0"
+       },
+       "grossProfit": {},
+       "operatingIncome": {
+        "raw": 18000000000000.0,
+        "fmt": "18000000000000.0"
+       }
+      },
+      {
+       "maxAge": 1,
+       "endDate": {
+        "raw": 1767114000,
+        "fmt": "2025-12-31"
+       },
+       "totalRevenue": {
+        "raw": 33000000000000.0,
+        "fmt": "33000000000000.0"
+       },
+       "netIncome": {
+        "raw": 15500000000000.0,
+        "fmt": "15500000000000.0"
+       },
+       "grossProfit": {},
+       "operatingIncome": {
+        "raw": 18000000000000.0,
+        "fmt": "18000000000000.0"
+       }
+      }
+     ],
+     "maxAge": 86400
+    },
+    "balanceSheetHistoryQuarterly": {
+     "balanceSheetStatements": [
+      {
+       "maxAge": 1,
+       "endDate": {
+        "raw": 1790701200,
+        "fmt": "2026-09-30"
+       },
+       "totalAssets": {
+        "raw": 1500000000000000.0,
+        "fmt": "1500000000000000.0"
+       },
+       "totalStockholderEquity": {
+        "raw": 360000000000000.0,
+        "fmt": "360000000000000.0"
+       },
+       "cash": {
+        "raw": 210000000000000.0,
+        "fmt": "210000000000000.0"
+       }
+      },
+      {
+       "maxAge": 1,
+       "endDate": {
+        "raw": 1782752400,
+        "fmt": "2026-06-30"
+       },
+       "totalAssets": {
+        "raw": 1480000000000000.0,
+        "fmt": "1480000000000000.0"
+       },
+       "totalStockholderEquity": {
+        "raw": 355000000000000.0,
+        "fmt": "355000000000000.0"
+       },
+       "cash": {
+        "raw": 210000000000000.0,
+        "fmt": "210000000000000.0"
+       }
+      },
+      {
+       "maxAge": 1,
+       "endDate": {
+        "raw": 1774890000,
+        "fmt": "2026-03-31"
+       },
+       "totalAssets": {
+        "raw": 1460000000000000.0,
+        "fmt": "1460000000000000.0"
+       },
+       "totalStockholderEquity": {
+        "raw": 350000000000000.0,
+        "fmt": "350000000000000.0"
+       },
+       "cash": {
+        "raw": 210000000000000.0,
+        "fmt": "210000000000000.0"
+       }
+      },
+      {
+       "maxAge": 1,
+       "endDate": {
+        "raw": 1767114000,
+        "fmt": "2025-12-31"
+       },
+       "totalAssets": {
+        "raw": 1440000000000000.0,
+        "fmt": "1440000000000000.0"
+       },
+       "totalStockholderEquity": {
+        "raw": 345000000000000.0,
+        "fmt": "345000000000000.0"
+       },
+       "cash": {
+        "raw": 210000000000000.0,
+        "fmt": "210000000000000.0"
+       }
+      }
+     ],
+     "maxAge": 86400
+    },
+    "cashflowStatementHistoryQuarterly": {
+     "cashflowStatements": [
+      {
+       "maxAge": 1,
+       "endDate": {
+        "raw": 1790701200,
+        "fmt": "2026-09-30"
+       },
+       "totalCashFromOperatingActivities": {
+        "raw": 10000000000000.0,
+        "fmt": "10000000000000.0"
+       },
+       "capitalExpenditures": {
+        "raw": -1000000000000.0,
+        "fmt": "-1000000000000.0"
+       }
+      },
+      {
+       "maxAge": 1,
+       "endDate": {
+        "raw": 1782752400,
+        "fmt": "2026-06-30"
+       },
+       "totalCashFromOperatingActivities": {
+        "raw": 11000000000000.0,
+        "fmt": "11000000000000.0"
+       },
+       "capitalExpenditures": {
+        "raw": -1000000000000.0,
+        "fmt": "-1000000000000.0"
+       }
+      },
+      {
+       "maxAge": 1,
+       "endDate": {
+        "raw": 1774890000,
+        "fmt": "2026-03-31"
+       },
+       "totalCashFromOperatingActivities": {
+        "raw": 12000000000000.0,
+        "fmt": "12000000000000.0"
+       },
+       "capitalExpenditures": {
+        "raw": -1000000000000.0,
+        "fmt": "-1000000000000.0"
+       }
+      },
+      {
+       "maxAge": 1,
+       "endDate": {
+        "raw": 1767114000,
+        "fmt": "2025-12-31"
+       },
+       "totalCashFromOperatingActivities": {
+        "raw": 13000000000000.0,
+        "fmt": "13000000000000.0"
+       },
+       "capitalExpenditures": {
+        "raw": -1000000000000.0,
+        "fmt": "-1000000000000.0"
+       }
+      }
+     ],
+     "maxAge": 86400
+    }
+   }
+  ],
+  "error": null
+ }
+}

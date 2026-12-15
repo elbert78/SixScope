@@ -2,7 +2,6 @@
 
 namespace App\Livewire;
 
-use App\Listeners\AddPendingWatchlistStock;
 use App\Models\Stock;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Locked;
@@ -29,16 +28,9 @@ class WatchlistButton extends Component
         $this->refreshState();
     }
 
-    public function toggle()
+    public function toggle(): void
     {
         $user = Auth::user();
-
-        if (! $user) {
-            session()->put(AddPendingWatchlistStock::SESSION_KEY, $this->stock->ticker);
-            session()->put('url.intended', route('stocks.show', $this->stock));
-
-            return $this->redirectRoute('login');
-        }
 
         $this->message = null;
         $this->failed = false;
@@ -62,8 +54,7 @@ class WatchlistButton extends Component
 
     private function refreshState(): void
     {
-        $this->watching = Auth::check()
-            && Auth::user()->watchlistStocks()->whereKey($this->stock->getKey())->exists();
+        $this->watching = Auth::user()->watchlistStocks()->whereKey($this->stock->getKey())->exists();
     }
 
     public function render()

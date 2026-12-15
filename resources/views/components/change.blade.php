@@ -1,4 +1,8 @@
-{{-- Coloured signed change. Usage: <x-change :value="$stock->price_change_percent" /> (percent) or type="rupiah". --}}
+{{-- Coloured signed change. Usage: <x-change :value="$stock->price_change_percent" /> (percent), type="rupiah" or type="ratio" (index points). --}}
 @props(['value' => null, 'type' => 'percent'])
 
-<span {{ $attributes->class(\App\Support\Format::changeClass($value)) }}>{{ $type === 'rupiah' ? \App\Support\Format::signedRupiah($value) : \App\Support\Format::percent($value, true) }}</span>
+<span {{ $attributes->class(\App\Support\Format::changeClass($value)) }}>{{ match ($type) {
+    'rupiah' => \App\Support\Format::signedRupiah($value),
+    'ratio' => (($value ?? 0) > 0 ? '+' : '').\App\Support\Format::ratio($value),
+    default => \App\Support\Format::percent($value, true),
+} }}</span>

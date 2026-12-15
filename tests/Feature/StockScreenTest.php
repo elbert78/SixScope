@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Stock;
+use App\Models\StockRatio;
 use App\Support\StockScreen;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -11,9 +12,18 @@ class StockScreenTest extends TestCase
 {
     use RefreshDatabase;
 
+    /**
+     * @param  array<string, mixed>  $attributes  `stocks` columns; every other key is a stock_ratios column (the rest stay Missing)
+     */
     private function stock(string $ticker, array $attributes = []): Stock
     {
-        return Stock::factory()->create($attributes + ['ticker' => $ticker, 'name' => "{$ticker} Corp"]);
+        $stockColumns = ['market_cap', 'price', 'previous_close', 'sector', 'industry', 'is_lq45', 'is_active', 'name'];
+        $stockAttributes = array_intersect_key($attributes, array_flip($stockColumns));
+
+        $stock = Stock::factory()->create($stockAttributes + ['ticker' => $ticker, 'name' => "{$ticker} Corp"]);
+        StockRatio::factory()->create([...array_fill_keys(StockRatio::NUMERIC_COLUMNS, null), ...array_diff_key($attributes, $stockAttributes), 'stock_id' => $stock->id]);
+
+        return $stock;
     }
 
     private function tickers(array $filters = [], ?string $search = null, ?string $sortBy = null, string $direction = 'asc'): array
@@ -33,9 +43,9 @@ class StockScreenTest extends TestCase
 
     public function test_indicator_bounds_are_inclusive_and_combined(): void
     {
-        $this->stock('AAAA', ['pe_ratio' => 10, 'dividend_yield' => 5]);
-        $this->stock('BBBB', ['pe_ratio' => 10, 'dividend_yield' => 1]);
-        $this->stock('CCCC', ['pe_ratio' => 20, 'dividend_yield' => 5]);
+        $this->stock('AAAA', ['pe' => 10, 'dividend_yield' => 5]);
+        $this->stock('BBBB', ['pe' => 10, 'dividend_yield' => 1]);
+        $this->stock('CCCC', ['pe' => 20, 'dividend_yield' => 5]);
 
         $this->assertSame(['AAAA', 'BBBB'], $this->tickers(['pe_max' => 10]));
         $this->assertSame(['AAAA'], $this->tickers(['pe_max' => 10, 'dividend_yield_min' => 5]));
@@ -44,8 +54,8 @@ class StockScreenTest extends TestCase
 
     public function test_active_bound_excludes_missing_values(): void
     {
-        $this->stock('AAAA', ['pe_ratio' => null, 'revenue_growth' => 5]);
-        $this->stock('BBBB', ['pe_ratio' => 8, 'revenue_growth' => null]);
+        $this->stock('AAAA', ['pe' => null, 'revenue_growth' => 5]);
+        $this->stock('BBBB', ['pe' => 8, 'revenue_growth' => null]);
 
         $this->assertSame(['BBBB'], $this->tickers(['pe_max' => 100]));
         $this->assertSame(['BBBB'], $this->tickers(['pe_min' => 0]));
@@ -62,19 +72,19 @@ class StockScreenTest extends TestCase
 
     public function test_empty_and_non_numeric_bounds_are_ignored(): void
     {
-        $this->stock('AAAA', ['pe_ratio' => null]);
+        $this->stock('AAAA', ['pe' => null]);
 
         $this->assertSame(['AAAA'], $this->tickers(['pe_min' => '', 'pe_max' => null, 'market_cap_min' => 'abc']));
     }
 
     public function test_sort_puts_nulls_last_in_both_directions(): void
     {
-        $this->stock('AAAA', ['pe_ratio' => null]);
-        $this->stock('BBBB', ['pe_ratio' => 5]);
-        $this->stock('CCCC', ['pe_ratio' => 15]);
+        $this->stock('AAAA', ['pe' => null]);
+        $this->stock('BBBB', ['pe' => 5]);
+        $this->stock('CCCC', ['pe' => 15]);
 
-        $this->assertSame(['BBBB', 'CCCC', 'AAAA'], $this->tickers(sortBy: 'pe_ratio', direction: 'asc'));
-        $this->assertSame(['CCCC', 'BBBB', 'AAAA'], $this->tickers(sortBy: 'pe_ratio', direction: 'desc'));
+        $this->assertSame(['BBBB', 'CCCC', 'AAAA'], $this->tickers(sortBy: 'pe', direction: 'asc'));
+        $this->assertSame(['CCCC', 'BBBB', 'AAAA'], $this->tickers(sortBy: 'pe', direction: 'desc'));
     }
 
     public function test_sort_by_price_change_percent(): void

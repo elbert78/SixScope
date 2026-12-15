@@ -1,0 +1,68 @@
+{
+  "chart": {
+    "result": [
+      {
+        "meta": {
+          "currency": "IDR",
+          "symbol": "^JKSE",
+          "exchangeName": "JKT",
+          "gmtoffset": 25200,
+          "timezone": "WIB",
+          "instrumentType": "INDEX",
+          "regularMarketPrice": 7065,
+          "dataGranularity": "1d",
+          "range": "5d"
+        },
+        "timestamp": [
+          1796695200,
+          1796781600,
+          1796868000,
+          1796954400,
+          1797213600
+        ],
+        "indicators": {
+          "quote": [
+            {
+              "open": [
+                7000,
+                7010,
+                7020,
+                7030,
+                7040
+              ],
+              "high": [
+                7060,
+                7070,
+                7080,
+                7090,
+                7100
+              ],
+              "low": [
+                6950,
+                6960,
+                6970,
+                6980,
+                6990
+              ],
+              "close": [
+                7025,
+                7035,
+                7045,
+                7055,
+                7065
+              ],
+              "volume": [
+                1000000,
+                1001000,
+                1002000,
+                1003000,
+                1004000
+              ]
+            }
+          ]
+        }
+      }
+    ],
+    "error": null
+  }
+}

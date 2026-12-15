@@ -3,6 +3,8 @@
 namespace Database\Factories;
 
 use App\Models\Stock;
+use App\Models\StockRatio;
+use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
@@ -18,14 +20,43 @@ class StockFactory extends Factory
             'ticker' => strtoupper(fake()->unique()->lexify('????')),
             'name' => fake()->company().' Tbk',
             'sector' => fake()->randomElement(['Financials', 'Energy', 'Consumer Staples', 'Technology', 'Materials']),
+            'industry' => fake()->randomElement(['Banks - Regional', 'Coal', 'Telecom Services', 'Packaged Foods', 'Gold']),
+            'is_lq45' => false,
+            'is_active' => true,
+            'added_by' => null,
             'description' => fake()->paragraph(),
             'price' => $price,
             'previous_close' => round($price * fake()->randomFloat(3, 0.95, 1.05), 2),
             'market_cap' => fake()->numberBetween(5, 1300) * 1_000_000_000_000,
-            'pe_ratio' => fake()->randomFloat(2, 3, 40),
-            'dividend_yield' => fake()->randomFloat(4, 0, 8),
-            'revenue_growth' => fake()->randomFloat(4, -15, 40),
             'data_date' => now()->toDateString(),
+            'as_of' => now(),
         ];
+    }
+
+    /**
+     * Also creates the stock's StockRatio row (the latest Ratios), with the given overrides.
+     *
+     * @param  array<string, mixed>  $ratios
+     */
+    public function withRatios(array $ratios = []): static
+    {
+        return $this->afterCreating(function (Stock $stock) use ($ratios): void {
+            StockRatio::factory()->create($ratios + ['stock_id' => $stock->id, 'price' => $stock->price]);
+        });
+    }
+
+    public function lq45(): static
+    {
+        return $this->state(['is_lq45' => true]);
+    }
+
+    public function inactive(): static
+    {
+        return $this->state(['is_active' => false]);
+    }
+
+    public function addedBy(User $user): static
+    {
+        return $this->state(['added_by' => $user->id]);
     }
 }

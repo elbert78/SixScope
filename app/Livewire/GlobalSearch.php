@@ -19,7 +19,7 @@ class GlobalSearch extends Component
             return collect();
         }
 
-        return Stock::search($this->query)->orderBy('ticker')->limit(8)->get(['id', 'ticker', 'name']);
+        return Stock::active()->search($this->query)->orderBy('ticker')->limit(8)->get(['id', 'ticker', 'name']);
     }
 
     public function render()

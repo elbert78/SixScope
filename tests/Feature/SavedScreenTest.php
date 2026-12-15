@@ -57,11 +57,11 @@ class SavedScreenTest extends TestCase
     public function test_load_and_delete(): void
     {
         $user = User::factory()->create();
-        $screen = SavedScreen::factory()->for($user)->create(['filters' => ['pe_max' => 15], 'sort_by' => 'pe_ratio', 'sort_direction' => 'desc']);
+        $screen = SavedScreen::factory()->for($user)->create(['filters' => ['pe_max' => 15], 'sort_by' => 'pe', 'sort_direction' => 'desc']);
 
         Livewire::actingAs($user)->test(Screener::class)
             ->call('loadScreen', $screen->id)
-            ->assertSet('filters.pe_max', 15)->assertSet('sortBy', 'pe_ratio')->assertSet('sortDirection', 'desc')
+            ->assertSet('filters.pe_max', 15)->assertSet('sortBy', 'pe')->assertSet('sortDirection', 'desc')
             ->call('deleteScreen', $screen->id);
 
         $this->assertModelMissing($screen);

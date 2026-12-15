@@ -4,20 +4,18 @@ namespace App\Livewire;
 
 use App\Models\Stock;
 use App\Models\StockPrice;
+use App\Support\ChartPalette;
 use App\Support\PriceRange;
+use App\Support\RatioCatalog;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 use Livewire\Attributes\Locked;
-use Livewire\Attributes\Title;
 use Livewire\Attributes\Url;
 use Livewire\Component;
 
-#[Title('Compare')]
 class Compare extends Component
 {
     public const MAX_STOCKS = 5;
-
-    private const COLORS = ['#3b82f6', '#f59e0b', '#22c55e', '#ec4899', '#a78bfa'];
 
     /** Comma-separated tickers; kept normalised (uppercase, unique, known, max 5). */
     #[Url(except: '')]
@@ -41,7 +39,7 @@ class Compare extends Component
             ->unique()
             ->values();
 
-        $known = Stock::whereIn('ticker', $requested)->pluck('ticker');
+        $known = Stock::active()->whereIn('ticker', $requested)->pluck('ticker');
         $valid = $requested->filter(fn ($ticker) => $known->contains($ticker))->values();
 
         $this->ignored = $requested->diff($valid)->values()->all();
@@ -60,7 +58,7 @@ class Compare extends Component
         $ticker = strtoupper(trim($ticker));
         $tickers = $this->tickers();
 
-        if (count($tickers) >= self::MAX_STOCKS || in_array($ticker, $tickers, true) || ! Stock::where('ticker', $ticker)->exists()) {
+        if (count($tickers) >= self::MAX_STOCKS || in_array($ticker, $tickers, true) || ! Stock::active()->where('ticker', $ticker)->exists()) {
             return;
         }
 
@@ -96,13 +94,13 @@ class Compare extends Component
     protected function selectedStocks(): Collection
     {
         $tickers = $this->tickers();
-        $stocks = Stock::whereIn('ticker', $tickers)->get()->keyBy('ticker');
+        $stocks = Stock::active()->with(['ratios', 'quote'])->whereIn('ticker', $tickers)->get()->keyBy('ticker');
 
         return collect($tickers)->map(fn ($ticker) => $stocks->get($ticker))->filter()->values();
     }
 
     /**
-     * Normalised performance: each stock rebased to 0% at its first close inside the range.
+     * Normalised performance (CMP-3): each stock rebased to 100 at its first close inside the range.
      *
      * @param  Collection<int, Stock>  $stocks
      * @return array{availability: array<string, bool>, active: ?string, payload: array<string, mixed>, withoutHistory: list<string>}
@@ -143,8 +141,8 @@ class Compare extends Component
 
             $series[] = [
                 'label' => $stock->ticker,
-                'color' => self::COLORS[$index % count(self::COLORS)],
-                'returns' => $closes->map(fn ($close) => round(($close / $base - 1) * 100, 2)),
+                'color' => ChartPalette::SERIES[$index % count(ChartPalette::SERIES)],
+                'returns' => $closes->map(fn ($close) => round($close / $base * 100, 2)),
             ];
         }
 
@@ -155,7 +153,7 @@ class Compare extends Component
             'active' => $active,
             'withoutHistory' => $withoutHistory,
             'payload' => [
-                'mode' => 'percent',
+                'mode' => 'index',
                 'labels' => $labels->all(),
                 'datasets' => array_map(fn ($s) => [
                     'label' => $s['label'],
@@ -167,34 +165,26 @@ class Compare extends Component
     }
 
     /**
-     * Best Stock ticker per comparison row (only when 2+ values are present).
+     * Best Stock ticker(s) per comparison row (CMP-2): the highest change and, per Ratio, the best value in RatioCatalog.
      *
      * @param  Collection<int, Stock>  $stocks
      * @return array<string, list<string>>
      */
     protected function bestPerRow(Collection $stocks): array
     {
-        $pick = function (string $attribute, string $direction, bool $positiveOnly = false) use ($stocks): array {
-            $values = $stocks
-                ->mapWithKeys(fn ($stock) => [$stock->ticker => $stock->{$attribute}])
-                ->filter(fn ($value) => $value !== null && (! $positiveOnly || $value > 0));
+        $changes = $stocks
+            ->mapWithKeys(fn ($stock) => [$stock->ticker => $stock->price_change_percent])
+            ->filter(fn ($value) => $value !== null);
 
-            if ($values->count() < 2) {
-                return [];
-            }
+        $best = ['price_change_percent' => $changes->count() < 2 || $changes->unique()->count() === 1
+            ? []
+            : $changes->filter(fn ($value) => $value == $changes->max())->keys()->all()];
 
-            $best = $direction === 'max' ? $values->max() : $values->min();
+        foreach (RatioCatalog::keys() as $key) {
+            $best[$key] = RatioCatalog::best($stocks, $key);
+        }
 
-            return $values->filter(fn ($value) => $value == $best)->keys()->all();
-        };
-
-        return [
-            'price_change_percent' => $pick('price_change_percent', 'max'),
-            'market_cap' => $pick('market_cap', 'max'),
-            'pe_ratio' => $pick('pe_ratio', 'min', true),
-            'dividend_yield' => $pick('dividend_yield', 'max'),
-            'revenue_growth' => $pick('revenue_growth', 'max'),
-        ];
+        return $best;
     }
 
     public function render()
@@ -204,7 +194,7 @@ class Compare extends Component
 
         $results = trim($this->search) === '' || count($selected) >= self::MAX_STOCKS
             ? collect()
-            : Stock::search($this->search)->whereNotIn('ticker', $selected)->orderBy('ticker')->limit(8)->get();
+            : Stock::active()->search($this->search)->whereNotIn('ticker', $selected)->orderBy('ticker')->limit(8)->get();
 
         return view('livewire.compare', [
             'stocks' => $stocks,
@@ -212,6 +202,9 @@ class Compare extends Component
             'chart' => $this->chartData($stocks),
             'best' => $this->bestPerRow($stocks),
             'isFull' => count($selected) >= self::MAX_STOCKS,
+        ])->layout('components.layouts.app', [
+            'title' => __('compare.title'),
+            'breadcrumbs' => [__('nav.groups.main'), __('compare.title')],
         ]);
     }
 }

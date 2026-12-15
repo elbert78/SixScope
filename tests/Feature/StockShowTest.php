@@ -2,9 +2,11 @@
 
 namespace Tests\Feature;
 
+use App\Livewire\PriceChart;
 use App\Livewire\StockShow;
 use App\Models\Stock;
-use App\Models\StockPrice;
+use App\Models\StockRatio;
+use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
@@ -14,25 +16,21 @@ class StockShowTest extends TestCase
 {
     use RefreshDatabase;
 
-    /** Daily prices ending 2026-06-30, going back $days days. */
-    private function seedHistory(Stock $stock, int $days): void
+    protected function setUp(): void
     {
-        $end = CarbonImmutable::parse('2026-06-30');
-
-        StockPrice::insert(collect(range(0, $days))->map(fn ($i) => [
-            'stock_id' => $stock->id,
-            'date' => $end->subDays($i)->toDateString(),
-            'close' => 1000 + $i,
-        ])->all());
+        parent::setUp();
+        $this->actingAs(User::factory()->create());
     }
 
-    public function test_renders_header_and_indicators(): void
+    /** STK-1 */
+    public function test_stk_1_renders_header_and_indicators(): void
     {
         $stock = Stock::factory()->create([
             'ticker' => 'BBCA', 'name' => 'Bank Central Asia Tbk', 'sector' => 'Financials', 'price' => 9875,
-            'previous_close' => 9750, 'market_cap' => 1_200_000_000_000_000, 'pe_ratio' => 24.5,
-            'dividend_yield' => 2.1, 'revenue_growth' => 8.5, 'data_date' => '2026-06-30',
+            'previous_close' => 9750, 'market_cap' => 1_200_000_000_000_000, 'data_date' => '2026-06-30',
+            'industry' => 'Banks - Regional', 'is_lq45' => true, 'as_of' => CarbonImmutable::parse('2026-06-30 14:15', 'Asia/Jakarta')->utc(),
         ]);
+        StockRatio::factory()->create(['stock_id' => $stock->id, 'pe' => 24.5, 'dividend_yield' => 2.1, 'revenue_growth' => 8.5]);
 
         $this->get(route('stocks.show', $stock))
             ->assertOk()
@@ -41,7 +39,10 @@ class StockShowTest extends TestCase
             ->assertSee('Financials')
             ->assertSee('Rp 9,875')
             ->assertSee('+Rp 125')
-            ->assertSee('Data as of 30 Jun 2026')
+            ->assertSee('Banks - Regional')
+            ->assertSeeHtml('data-badge="lq45"')
+            ->assertDontSeeHtml('data-badge="inactive"')
+            ->assertSee('As of 30 Jun 2026 14:15 WIB · delayed')
             ->assertSee('Rp 1,200.0T')
             ->assertSee('24.50')
             ->assertSee('2.10%')
@@ -52,9 +53,7 @@ class StockShowTest extends TestCase
 
     public function test_shows_na_for_missing_values_and_description_fallback(): void
     {
-        $stock = Stock::factory()->create([
-            'description' => null, 'pe_ratio' => null, 'dividend_yield' => null, 'revenue_growth' => null, 'market_cap' => null,
-        ]);
+        $stock = Stock::factory()->create(['description' => null, 'market_cap' => null]);
 
         Livewire::test(StockShow::class, ['stock' => $stock])
             ->assertSee('No description available.')
@@ -67,60 +66,29 @@ class StockShowTest extends TestCase
         $this->get('/stocks/NOPE')->assertNotFound();
     }
 
-    public function test_default_range_is_one_year_and_switching_changes_points(): void
+    /** STK-1 */
+    public function test_stk_1_an_inactive_stock_still_renders_with_an_inactive_badge(): void
     {
-        $stock = Stock::factory()->create();
-        $this->seedHistory($stock, 365 * 5 + 30);
+        $stock = Stock::factory()->inactive()->create(['ticker' => 'GONE']);
 
-        $count = fn ($c) => count($c['payload']['labels']);
-
-        $component = Livewire::test(StockShow::class, ['stock' => $stock])
-            ->assertViewHas('chart', fn ($c) => $c['active'] === '1Y' && $count($c) === 366);
-
-        $component->call('setRange', '1M')
-            ->assertViewHas('chart', fn ($c) => $c['active'] === '1M' && $count($c) === 32)
-            ->assertDispatched('chart-data');
-
-        $component->call('setRange', '5Y')
-            ->assertViewHas('chart', fn ($c) => $c['active'] === '5Y' && $count($c) > 1800);
+        $this->get(route('stocks.show', $stock))->assertOk()->assertSee('GONE')->assertSeeHtml('data-badge="inactive"');
     }
 
-    public function test_invalid_range_is_rejected(): void
+    /** STK-1 */
+    public function test_stk_1_header_has_the_watchlist_button_and_no_lq45_badge_for_other_stocks(): void
     {
-        $stock = Stock::factory()->create();
-        $this->seedHistory($stock, 400);
+        $stock = Stock::factory()->create(['is_lq45' => false]);
 
-        Livewire::test(StockShow::class, ['stock' => $stock])
-            ->call('setRange', '10Y')
-            ->assertSet('range', '1Y')
-            ->assertNotDispatched('chart-data');
+        $this->get(route('stocks.show', $stock))
+            ->assertSee('Add to Watchlist')
+            ->assertDontSeeHtml('data-badge="lq45"');
     }
 
-    public function test_ranges_without_enough_history_are_disabled(): void
-    {
-        $stock = Stock::factory()->create();
-        $this->seedHistory($stock, 120); // about 4 months
-
-        Livewire::test(StockShow::class, ['stock' => $stock])
-            ->assertViewHas('chart', fn ($c) => $c['availability'] === ['1M' => true, '3M' => true, '6M' => false, '1Y' => false, '5Y' => false]
-                && $c['active'] === '3M');
-    }
-
-    public function test_short_history_tolerates_a_few_days(): void
-    {
-        $stock = Stock::factory()->create();
-        $this->seedHistory($stock, 365 - 5); // starts 5 days after the 1Y start
-
-        Livewire::test(StockShow::class, ['stock' => $stock])
-            ->assertViewHas('chart', fn ($c) => $c['availability']['1Y'] === true && $c['availability']['5Y'] === false);
-    }
-
-    public function test_no_history_message(): void
+    /** STK-2 */
+    public function test_stk_2_the_overview_area_embeds_the_price_chart_component(): void
     {
         $stock = Stock::factory()->create();
 
-        Livewire::test(StockShow::class, ['stock' => $stock])
-            ->assertSee('Historical price data is not available for this stock.')
-            ->assertViewHas('chart', fn ($c) => $c['hasPrices'] === false);
+        Livewire::test(StockShow::class, ['stock' => $stock])->assertSeeLivewire(PriceChart::class);
     }
 }

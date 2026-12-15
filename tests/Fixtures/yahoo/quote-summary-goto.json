@@ -1,0 +1,286 @@
+{
+ "quoteSummary": {
+  "result": [
+   {
+    "price": {
+     "regularMarketPrice": {
+      "raw": 62.0,
+      "fmt": "62.0"
+     }
+    },
+    "summaryDetail": {
+     "trailingPE": {},
+     "priceToSalesTrailing12Months": {
+      "raw": 3.4,
+      "fmt": "3.4"
+     },
+     "marketCap": {
+      "raw": 74000000000000.0,
+      "fmt": "74000000000000.0"
+     },
+     "dividendYield": {},
+     "trailingAnnualDividendRate": {},
+     "payoutRatio": {
+      "raw": 0.0,
+      "fmt": "0.0"
+     },
+     "beta": {
+      "raw": 1.6,
+      "fmt": "1.6"
+     },
+     "fiftyTwoWeekHigh": {
+      "raw": 90.0,
+      "fmt": "90.0"
+     },
+     "fiftyTwoWeekLow": {
+      "raw": 48.0,
+      "fmt": "48.0"
+     },
+     "averageVolume": {
+      "raw": 250000000,
+      "fmt": "250000000"
+     }
+    },
+    "defaultKeyStatistics": {
+     "trailingEps": {
+      "raw": -3.5,
+      "fmt": "-3.5"
+     },
+     "bookValue": {
+      "raw": 69.0,
+      "fmt": "69.0"
+     },
+     "priceToBook": {
+      "raw": 0.9,
+      "fmt": "0.9"
+     },
+     "enterpriseToEbitda": {
+      "raw": -12.0,
+      "fmt": "-12.0"
+     },
+     "sharesOutstanding": {
+      "raw": 1100000000000.0,
+      "fmt": "1100000000000.0"
+     },
+     "floatShares": {
+      "raw": 800000000000.0,
+      "fmt": "800000000000.0"
+     }
+    },
+    "financialData": {
+     "returnOnEquity": {
+      "raw": -0.05,
+      "fmt": "-0.05"
+     },
+     "returnOnAssets": {
+      "raw": -0.03,
+      "fmt": "-0.03"
+     },
+     "grossMargins": {
+      "raw": 0.31,
+      "fmt": "0.31"
+     },
+     "operatingMargins": {
+      "raw": -0.2,
+      "fmt": "-0.2"
+     },
+     "profitMargins": {
+      "raw": -0.4,
+      "fmt": "-0.4"
+     },
+     "revenueGrowth": {
+      "raw": 0.1,
+      "fmt": "0.1"
+     },
+     "earningsGrowth": {},
+     "debtToEquity": {
+      "raw": 45.3,
+      "fmt": "45.3"
+     },
+     "currentRatio": {
+      "raw": 2.3,
+      "fmt": "2.3"
+     },
+     "totalDebt": {
+      "raw": 6000000000000.0,
+      "fmt": "6000000000000.0"
+     },
+     "totalCash": {
+      "raw": 19000000000000.0,
+      "fmt": "19000000000000.0"
+     }
+    },
+    "assetProfile": {
+     "sector": "Communication Services",
+     "industry": "Internet Content & Information",
+     "longBusinessSummary": "PT GoTo Gojek Tokopedia Tbk operates technology platforms in Indonesia."
+    },
+    "majorHoldersBreakdown": {
+     "maxAge": 1,
+     "insidersPercentHeld": {
+      "raw": 0.02,
+      "fmt": "0.02"
+     },
+     "institutionsPercentHeld": {
+      "raw": 0.31,
+      "fmt": "0.31"
+     },
+     "institutionsFloatPercentHeld": {
+      "raw": 0.32,
+      "fmt": "0.32"
+     },
+     "institutionsCount": {
+      "raw": 95,
+      "fmt": "95"
+     }
+    },
+    "calendarEvents": {
+     "maxAge": 1,
+     "earnings": {
+      "earningsDate": [
+       {
+        "raw": 1803574800,
+        "fmt": "2027-02-26"
+       }
+      ]
+     }
+    },
+    "incomeStatementHistoryQuarterly": {
+     "incomeStatementHistory": [
+      {
+       "maxAge": 1,
+       "endDate": {
+        "raw": 1790701200,
+        "fmt": "2026-09-30"
+       },
+       "totalRevenue": {
+        "raw": 4000000000000.0,
+        "fmt": "4000000000000.0"
+       },
+       "netIncome": {
+        "raw": -1000000000000.0,
+        "fmt": "-1000000000000.0"
+       }
+      },
+      {
+       "maxAge": 1,
+       "endDate": {
+        "raw": 1782752400,
+        "fmt": "2026-06-30"
+       },
+       "totalRevenue": {
+        "raw": 4000000000000.0,
+        "fmt": "4000000000000.0"
+       },
+       "netIncome": {
+        "raw": -1100000000000.0,
+        "fmt": "-1100000000000.0"
+       }
+      },
+      {
+       "maxAge": 1,
+       "endDate": {
+        "raw": 1774890000,
+        "fmt": "2026-03-31"
+       },
+       "totalRevenue": {
+        "raw": 4000000000000.0,
+        "fmt": "4000000000000.0"
+       },
+       "netIncome": {
+        "raw": -1200000000000.0,
+        "fmt": "-1200000000000.0"
+       }
+      },
+      {
+       "maxAge": 1,
+       "endDate": {
+        "raw": 1767114000,
+        "fmt": "2025-12-31"
+       },
+       "totalRevenue": {
+        "raw": 4000000000000.0,
+        "fmt": "4000000000000.0"
+       },
+       "netIncome": {
+        "raw": -1300000000000.0,
+        "fmt": "-1300000000000.0"
+       }
+      }
+     ],
+     "maxAge": 86400
+    },
+    "balanceSheetHistoryQuarterly": {
+     "balanceSheetStatements": [
+      {
+       "maxAge": 1,
+       "endDate": {
+        "raw": 1790701200,
+        "fmt": "2026-09-30"
+       },
+       "totalAssets": {
+        "raw": 90000000000000.0,
+        "fmt": "90000000000000.0"
+       },
+       "totalStockholderEquity": {
+        "raw": 76000000000000.0,
+        "fmt": "76000000000000.0"
+       }
+      },
+      {
+       "maxAge": 1,
+       "endDate": {
+        "raw": 1782752400,
+        "fmt": "2026-06-30"
+       },
+       "totalAssets": {
+        "raw": 90000000000000.0,
+        "fmt": "90000000000000.0"
+       },
+       "totalStockholderEquity": {
+        "raw": 76000000000000.0,
+        "fmt": "76000000000000.0"
+       }
+      },
+      {
+       "maxAge": 1,
+       "endDate": {
+        "raw": 1774890000,
+        "fmt": "2026-03-31"
+       },
+       "totalAssets": {
+        "raw": 90000000000000.0,
+        "fmt": "90000000000000.0"
+       },
+       "totalStockholderEquity": {
+        "raw": 76000000000000.0,
+        "fmt": "76000000000000.0"
+       }
+      },
+      {
+       "maxAge": 1,
+       "endDate": {
+        "raw": 1767114000,
+        "fmt": "2025-12-31"
+       },
+       "totalAssets": {
+        "raw": 90000000000000.0,
+        "fmt": "90000000000000.0"
+       },
+       "totalStockholderEquity": {
+        "raw": 76000000000000.0,
+        "fmt": "76000000000000.0"
+       }
+      }
+     ],
+     "maxAge": 86400
+    },
+    "cashflowStatementHistoryQuarterly": {
+     "cashflowStatements": [],
+     "maxAge": 86400
+    }
+   }
+  ],
+  "error": null
+ }
+}

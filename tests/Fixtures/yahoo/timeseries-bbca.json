@@ -1,0 +1,314 @@
+{
+ "timeseries": {
+  "result": [
+   {
+    "meta": {
+     "symbol": [
+      "BBCA.JK"
+     ],
+     "type": [
+      "annualNetIncome"
+     ]
+    },
+    "timestamp": [
+     1,
+     2
+    ],
+    "annualNetIncome": [
+     null,
+     {
+      "dataId": 1,
+      "asOfDate": "2022-12-31",
+      "periodType": "12M",
+      "currencyCode": "IDR",
+      "reportedValue": {
+       "raw": 40000000000000.0,
+       "fmt": "40000000000000.0"
+      }
+     },
+     {
+      "dataId": 1,
+      "asOfDate": "2023-12-31",
+      "periodType": "12M",
+      "currencyCode": "IDR",
+      "reportedValue": {
+       "raw": 48000000000000.0,
+       "fmt": "48000000000000.0"
+      }
+     },
+     {
+      "dataId": 1,
+      "asOfDate": "2024-12-31",
+      "periodType": "12M",
+      "currencyCode": "IDR",
+      "reportedValue": {
+       "raw": 54000000000000.0,
+       "fmt": "54000000000000.0"
+      }
+     },
+     {
+      "dataId": 1,
+      "asOfDate": "2025-12-31",
+      "periodType": "12M",
+      "currencyCode": "IDR",
+      "reportedValue": {
+       "raw": 59000000000000.0,
+       "fmt": "59000000000000.0"
+      }
+     },
+     {
+      "dataId": 1,
+      "asOfDate": "2026-09-30",
+      "periodType": "TTM",
+      "currencyCode": "IDR",
+      "reportedValue": {
+       "raw": 50000000000000.0,
+       "fmt": "50000000000000.0"
+      }
+     }
+    ]
+   },
+   {
+    "meta": {
+     "symbol": [
+      "BBCA.JK"
+     ],
+     "type": [
+      "quarterlyNetIncome"
+     ]
+    },
+    "timestamp": [
+     1,
+     2
+    ],
+    "quarterlyNetIncome": [
+     {
+      "dataId": 1,
+      "asOfDate": "2025-09-30",
+      "periodType": "3M",
+      "currencyCode": "IDR",
+      "reportedValue": {
+       "raw": 14000000000000.0,
+       "fmt": "14000000000000.0"
+      }
+     },
+     {
+      "dataId": 1,
+      "asOfDate": "2025-12-31",
+      "periodType": "3M",
+      "currencyCode": "IDR",
+      "reportedValue": {
+       "raw": 14500000000000.0,
+       "fmt": "14500000000000.0"
+      }
+     },
+     {
+      "dataId": 1,
+      "asOfDate": "2026-03-31",
+      "periodType": "3M",
+      "currencyCode": "IDR",
+      "reportedValue": {
+       "raw": 15000000000000.0,
+       "fmt": "15000000000000.0"
+      }
+     },
+     {
+      "dataId": 1,
+      "asOfDate": "2026-06-30",
+      "periodType": "3M",
+      "currencyCode": "IDR",
+      "reportedValue": {
+       "raw": 15500000000000.0,
+       "fmt": "15500000000000.0"
+      }
+     },
+     {
+      "dataId": 1,
+      "asOfDate": "2026-09-30",
+      "periodType": "3M",
+      "currencyCode": "IDR",
+      "reportedValue": {
+       "raw": 16000000000000.0,
+       "fmt": "16000000000000.0"
+      }
+     }
+    ]
+   },
+   {
+    "meta": {
+     "symbol": [
+      "BBCA.JK"
+     ],
+     "type": [
+      "quarterlyTotalAssets"
+     ]
+    },
+    "timestamp": [
+     1,
+     2
+    ],
+    "quarterlyTotalAssets": [
+     {
+      "dataId": 1,
+      "asOfDate": "2026-03-31",
+      "periodType": "3M",
+      "currencyCode": "IDR",
+      "reportedValue": {
+       "raw": 1460000000000000.0,
+       "fmt": "1460000000000000.0"
+      }
+     },
+     {
+      "dataId": 1,
+      "asOfDate": "2026-06-30",
+      "periodType": "3M",
+      "currencyCode": "IDR",
+      "reportedValue": {
+       "raw": 1480000000000000.0,
+       "fmt": "1480000000000000.0"
+      }
+     },
+     {
+      "dataId": 1,
+      "asOfDate": "2026-09-30",
+      "periodType": "3M",
+      "currencyCode": "IDR",
+      "reportedValue": {
+       "raw": 1500000000000000.0,
+       "fmt": "1500000000000000.0"
+      }
+     }
+    ]
+   },
+   {
+    "meta": {
+     "symbol": [
+      "BBCA.JK"
+     ],
+     "type": [
+      "quarterlyStockholdersEquity"
+     ]
+    },
+    "timestamp": [
+     1,
+     2
+    ],
+    "quarterlyStockholdersEquity": [
+     {
+      "dataId": 1,
+      "asOfDate": "2026-03-31",
+      "periodType": "3M",
+      "currencyCode": "IDR",
+      "reportedValue": {
+       "raw": 350000000000000.0,
+       "fmt": "350000000000000.0"
+      }
+     },
+     {
+      "dataId": 1,
+      "asOfDate": "2026-06-30",
+      "periodType": "3M",
+      "currencyCode": "IDR",
+      "reportedValue": {
+       "raw": 355000000000000.0,
+       "fmt": "355000000000000.0"
+      }
+     },
+     {
+      "dataId": 1,
+      "asOfDate": "2026-09-30",
+      "periodType": "3M",
+      "currencyCode": "IDR",
+      "reportedValue": {
+       "raw": 360000000000000.0,
+       "fmt": "360000000000000.0"
+      }
+     }
+    ]
+   },
+   {
+    "meta": {
+     "symbol": [
+      "BBCA.JK"
+     ],
+     "type": [
+      "annualStockholdersEquity"
+     ]
+    },
+    "timestamp": [
+     1,
+     2
+    ],
+    "annualStockholdersEquity": [
+     {
+      "dataId": 1,
+      "asOfDate": "2024-12-31",
+      "periodType": "12M",
+      "currencyCode": "IDR",
+      "reportedValue": {
+       "raw": 310000000000000.0,
+       "fmt": "310000000000000.0"
+      }
+     },
+     {
+      "dataId": 1,
+      "asOfDate": "2025-12-31",
+      "periodType": "12M",
+      "currencyCode": "IDR",
+      "reportedValue": {
+       "raw": 340000000000000.0,
+       "fmt": "340000000000000.0"
+      }
+     }
+    ]
+   },
+   {
+    "meta": {
+     "symbol": [
+      "BBCA.JK"
+     ],
+     "type": [
+      "annualTotalAssets"
+     ]
+    },
+    "timestamp": [
+     1,
+     2
+    ],
+    "annualTotalAssets": [
+     {
+      "dataId": 1,
+      "asOfDate": "2024-12-31",
+      "periodType": "12M",
+      "currencyCode": "IDR",
+      "reportedValue": {
+       "raw": 1300000000000000.0,
+       "fmt": "1300000000000000.0"
+      }
+     },
+     {
+      "dataId": 1,
+      "asOfDate": "2025-12-31",
+      "periodType": "12M",
+      "currencyCode": "IDR",
+      "reportedValue": {
+       "raw": 1400000000000000.0,
+       "fmt": "1400000000000000.0"
+      }
+     }
+    ]
+   },
+   {
+    "meta": {
+     "symbol": [
+      "BBCA.JK"
+     ],
+     "type": [
+      "quarterlyOperatingCashFlow"
+     ]
+    }
+   }
+  ],
+  "error": null
+ }
+}

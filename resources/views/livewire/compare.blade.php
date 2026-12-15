@@ -1,57 +1,42 @@
 @php
     use App\Support\Format;
-
-    $rows = [
-        ['Price', 'price', fn ($s) => Format::rupiah($s->price)],
-        ['Change', 'price_change_percent', fn ($s) => null],
-        ['Market Cap', 'market_cap', fn ($s) => Format::marketCap($s->market_cap)],
-        ['P/E Ratio', 'pe_ratio', fn ($s) => Format::ratio($s->pe_ratio)],
-        ['Dividend Yield', 'dividend_yield', fn ($s) => Format::percent($s->dividend_yield)],
-        ['Revenue Growth (YoY)', 'revenue_growth', fn ($s) => Format::percent($s->revenue_growth, true)],
-        ['Sector', 'sector', fn ($s) => $s->sector ?: Format::NA],
-    ];
+    use App\Support\RatioCatalog;
 @endphp
 
 <div class="space-y-6">
-    <h1 class="text-2xl font-bold">Compare stocks</h1>
-
     @if ($ignored !== [])
-        <div class="rounded-lg border border-yellow-600/40 bg-yellow-500/10 px-4 py-2 text-sm text-yellow-200">
-            Ignored unknown {{ \Illuminate\Support\Str::plural('symbol', count($ignored)) }}: {{ implode(', ', $ignored) }}.
-        </div>
+        <div class="alert-warning">{{ trans_choice('compare.ignored', count($ignored), ['symbols' => implode(', ', $ignored)]) }}</div>
     @endif
     @if ($overflow > 0)
-        <div class="rounded-lg border border-yellow-600/40 bg-yellow-500/10 px-4 py-2 text-sm text-yellow-200">
-            You can compare at most {{ \App\Livewire\Compare::MAX_STOCKS }} stocks; the extra {{ $overflow }} {{ \Illuminate\Support\Str::plural('symbol', $overflow) }} {{ $overflow === 1 ? 'was' : 'were' }} ignored.
-        </div>
+        <div class="alert-warning">{{ trans_choice('compare.overflow', $overflow, ['max' => \App\Livewire\Compare::MAX_STOCKS]) }}</div>
     @endif
 
-    <x-panel title="Selected stocks">
+    <x-card :title="__('compare.selected')">
         <div class="mb-3 flex flex-wrap gap-2">
             @forelse ($stocks as $stock)
-                <span wire:key="chip-{{ $stock->ticker }}" class="inline-flex items-center gap-2 rounded-full bg-navy-700 py-1 pl-3 pr-1 text-sm">
+                <span wire:key="chip-{{ $stock->ticker }}" class="inline-flex items-center gap-2 rounded-full border border-navy-700 bg-navy-800 py-1 pl-3 pr-1 text-sm">
                     <span class="font-semibold">{{ $stock->ticker }}</span>
-                    <button type="button" wire:click="remove('{{ $stock->ticker }}')" aria-label="Remove {{ $stock->ticker }}" class="flex h-6 w-6 items-center justify-center rounded-full text-gray-400 hover:bg-navy-600 hover:text-white">&times;</button>
+                    <button type="button" wire:click="remove('{{ $stock->ticker }}')" aria-label="{{ __('compare.remove_named', ['ticker' => $stock->ticker]) }}" class="flex size-6 items-center justify-center rounded-full text-muted hover:bg-navy-600 hover:text-white">&times;</button>
                 </span>
             @empty
-                <span class="text-sm text-gray-400">No stocks selected yet.</span>
+                <span class="text-sm text-muted">{{ __('compare.none_selected') }}</span>
             @endforelse
         </div>
 
         @if ($isFull)
-            <p class="text-sm text-gray-400">You have reached the maximum of {{ \App\Livewire\Compare::MAX_STOCKS }} stocks. Remove one to add another.</p>
+            <p class="text-sm text-muted">{{ __('compare.full', ['max' => \App\Livewire\Compare::MAX_STOCKS]) }}</p>
         @else
             <div class="relative max-w-md">
-                <input type="search" wire:model.live.debounce.200ms="search" placeholder="Add a stock (e.g. BBCA)" autocomplete="off" aria-label="Search stocks to compare" class="input">
+                <input type="search" wire:model.live.debounce.200ms="search" placeholder="{{ __('compare.add_placeholder') }}" autocomplete="off" aria-label="{{ __('compare.add_label') }}" class="input">
                 @if (trim($search) !== '')
-                    <div class="absolute left-0 right-0 z-20 mt-1 overflow-hidden rounded-lg border border-navy-600 bg-navy-800 shadow-lg">
+                    <div class="absolute left-0 right-0 z-20 mt-1 overflow-hidden rounded-xl border border-navy-700 bg-navy-900 shadow-xl shadow-black/40">
                         @forelse ($results as $result)
-                            <button type="button" wire:key="result-{{ $result->ticker }}" wire:click="add('{{ $result->ticker }}')" class="flex w-full items-baseline gap-2 px-3 py-2 text-left text-sm hover:bg-navy-700">
+                            <button type="button" wire:key="result-{{ $result->ticker }}" wire:click="add('{{ $result->ticker }}')" class="flex w-full items-baseline gap-2 px-3 py-2 text-left text-sm hover:bg-navy-800">
                                 <span class="font-semibold">{{ $result->ticker }}</span>
-                                <span class="truncate text-gray-400">{{ $result->name }}</span>
+                                <span class="truncate text-muted">{{ $result->name }}</span>
                             </button>
                         @empty
-                            <p class="px-3 py-2 text-sm text-gray-400">No matching stocks</p>
+                            <p class="px-3 py-2 text-sm text-muted">{{ __('common.no_matching_stocks') }}</p>
                         @endforelse
                     </div>
                 @endif
@@ -59,79 +44,91 @@
         @endif
 
         @if ($stocks->count() < 2)
-            <p class="mt-3 text-sm text-accent">Select at least 2 stocks to compare.</p>
+            <p class="mt-3 text-sm text-accent">{{ __('compare.select_two') }}</p>
         @endif
-    </x-panel>
+    </x-card>
 
     @if ($stocks->count() >= 2)
-        <x-panel title="Comparison">
-            <div class="-mx-4 overflow-x-auto sm:-mx-5">
+        <x-card :title="__('compare.comparison')">
+            <div class="-mx-5 overflow-x-auto">
                 <table class="w-full min-w-max border-separate border-spacing-0 text-sm">
                     <thead>
                         <tr>
-                            <th class="sticky left-0 z-10 border-b border-navy-700 bg-navy-800 px-4 py-2 text-left text-xs font-medium text-gray-400 sm:px-5">Indicator</th>
+                            <th class="sticky left-0 z-10 border-b border-navy-700 bg-navy-900 px-5 py-2 text-left text-xs font-medium text-muted">{{ __('compare.indicator') }}</th>
                             @foreach ($stocks as $stock)
-                                <th wire:key="th-{{ $stock->ticker }}" class="border-b border-navy-700 px-4 py-2 text-right">
+                                <th wire:key="th-{{ $stock->ticker }}" class="border-b border-navy-700 px-5 py-2 text-right">
                                     <a href="{{ route('stocks.show', $stock) }}" wire:navigate class="font-semibold text-white hover:text-accent">{{ $stock->ticker }}</a>
-                                    <div class="max-w-40 truncate text-xs font-normal text-gray-400">{{ $stock->name }}</div>
+                                    <div class="max-w-40 truncate text-xs font-normal text-muted">{{ $stock->name }}</div>
                                 </th>
                             @endforeach
                         </tr>
                     </thead>
                     <tbody>
-                        @foreach ($rows as [$label, $key, $display])
+                        <tr>
+                            <th scope="row" class="sticky left-0 z-10 border-b border-navy-700 bg-navy-900 px-5 py-2.5 text-left text-xs font-medium text-muted">{{ __('compare.rows.price') }}</th>
+                            @foreach ($stocks as $stock)
+                                <td class="whitespace-nowrap border-b border-navy-700 px-5 py-2.5 text-right">{{ Format::rupiah($stock->price) }}</td>
+                            @endforeach
+                        </tr>
+                        <tr data-row="price_change_percent">
+                            <th scope="row" class="sticky left-0 z-10 border-b border-navy-700 bg-navy-900 px-5 py-2.5 text-left text-xs font-medium text-muted">{{ __('compare.rows.change') }}</th>
+                            @foreach ($stocks as $stock)
+                                <td @class([
+                                    'whitespace-nowrap border-b border-navy-700 px-5 py-2.5 text-right',
+                                    'bg-accent/10 font-semibold' => in_array($stock->ticker, $best['price_change_percent'] ?? [], true),
+                                ])><x-change :value="$stock->price_change_percent" /></td>
+                            @endforeach
+                        </tr>
+                        <tr>
+                            <th scope="row" class="sticky left-0 z-10 border-b border-navy-700 bg-navy-900 px-5 py-2.5 text-left text-xs font-medium text-muted">{{ __('compare.rows.sector') }}</th>
+                            @foreach ($stocks as $stock)
+                                <td class="whitespace-nowrap border-b border-navy-700 px-5 py-2.5 text-right">{{ $stock->sector ?: Format::NA }}</td>
+                            @endforeach
+                        </tr>
+                        @foreach (RatioCatalog::GROUPS as $group)
                             <tr>
-                                <th scope="row" class="sticky left-0 z-10 border-b border-navy-700 bg-navy-800 px-4 py-2.5 text-left text-xs font-medium text-gray-400 sm:px-5">{{ $label }}</th>
-                                @foreach ($stocks as $stock)
-                                    <td wire:key="td-{{ $key }}-{{ $stock->ticker }}" @class([
-                                        'whitespace-nowrap border-b border-navy-700 px-4 py-2.5 text-right',
-                                        'bg-accent/10 font-semibold' => in_array($stock->ticker, $best[$key] ?? [], true),
-                                    ])>
-                                        @if ($key === 'price_change_percent')
-                                            <x-change :value="$stock->price_change_percent" />
-                                        @else
-                                            {{ $display($stock) }}
-                                        @endif
-                                    </td>
-                                @endforeach
+                                <th colspan="{{ $stocks->count() + 1 }}" scope="colgroup" class="sticky left-0 border-b border-navy-700 bg-navy-950 px-5 py-2 text-left text-xs font-semibold uppercase tracking-wide text-accent">{{ __('ratios.groups.'.$group) }}</th>
                             </tr>
+                            @foreach (RatioCatalog::inGroup($group) as $key)
+                                <tr data-row="{{ $key }}">
+                                    <th scope="row" class="sticky left-0 z-10 border-b border-navy-700 bg-navy-900 px-5 py-2.5 text-left text-xs font-medium text-muted">{{ RatioCatalog::label($key) }}</th>
+                                    @foreach ($stocks as $stock)
+                                        <td wire:key="td-{{ $key }}-{{ $stock->ticker }}" @class([
+                                            'whitespace-nowrap border-b border-navy-700 px-5 py-2.5 text-right',
+                                            'bg-accent/10 font-semibold' => in_array($stock->ticker, $best[$key] ?? [], true),
+                                        ])>
+                                            @if (! RatioCatalog::appliesTo($stock, $key))
+                                                <span class="text-subtle" title="{{ __('ratios.na_for_banks_hint') }}">{{ __('ratios.na_for_banks') }}</span>
+                                            @else
+                                                {{ RatioCatalog::format($key, RatioCatalog::value($stock, $key)) }}
+                                            @endif
+                                        </td>
+                                    @endforeach
+                                </tr>
+                            @endforeach
                         @endforeach
                     </tbody>
                 </table>
             </div>
-            <p class="mt-3 text-xs text-gray-500">Highlighted cells mark the best value in a row (highest change, market cap, dividend yield and revenue growth; lowest positive P/E).</p>
-        </x-panel>
+            <p class="mt-3 text-xs text-subtle">{{ __('compare.best_note') }}</p>
+        </x-card>
 
-        <x-panel title="Performance">
+        <x-card :title="__('compare.performance')">
             @if ($chart['payload']['datasets'] === [])
-                <x-empty-state>Historical price data is not available for the selected stocks.</x-empty-state>
+                <x-empty-state>{{ __('compare.no_history') }}</x-empty-state>
             @else
-                <div class="mb-3 flex flex-wrap items-center justify-between gap-3">
-                    <div class="flex gap-1" role="group" aria-label="Chart range">
-                        @foreach ($chart['availability'] as $rangeKey => $available)
-                            <button
-                                type="button"
-                                wire:click="setRange('{{ $rangeKey }}')"
-                                @disabled(! $available)
-                                @if (! $available) title="Not enough price history for this range" @endif
-                                @class([
-                                    'rounded-md px-3 py-1 text-xs font-semibold transition disabled:cursor-not-allowed disabled:opacity-40',
-                                    'bg-accent text-white' => $chart['active'] === $rangeKey,
-                                    'bg-navy-700 text-gray-300 hover:bg-navy-600' => $chart['active'] !== $rangeKey,
-                                ])
-                            >{{ $rangeKey }}</button>
-                        @endforeach
-                    </div>
-                    <p class="text-xs text-gray-400">Return since start of range (0% = first close in range)</p>
+                <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+                    <p class="text-xs text-muted">{{ __('compare.return_note') }}</p>
+                    <x-range-toggle :ranges="$chart['availability']" :active="$chart['active']" />
                 </div>
 
-                <div wire:ignore x-data="priceChart(@js($chart['payload']))" @chart-data.window="update($event.detail.chart)" class="relative h-72 sm:h-96">
-                    <canvas x-ref="canvas" role="img" aria-label="Normalised performance chart"></canvas>
+                <div wire:ignore x-data="priceChart(@js($chart['payload']))" @chart-data.window="update($event.detail.chart)" class="relative h-96">
+                    <canvas x-ref="canvas" role="img" aria-label="{{ __('compare.chart_label') }}"></canvas>
                 </div>
             @endif
             @if ($chart['withoutHistory'] !== [])
-                <p class="mt-3 text-xs text-gray-400">No price history for {{ implode(', ', $chart['withoutHistory']) }}; not shown in the chart.</p>
+                <p class="mt-3 text-xs text-muted">{{ __('compare.without_history', ['tickers' => implode(', ', $chart['withoutHistory'])]) }}</p>
             @endif
-        </x-panel>
+        </x-card>
     @endif
 </div>

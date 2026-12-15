@@ -2,11 +2,11 @@
 
 namespace App\Livewire;
 
+use App\Models\CorporateEvent;
+use App\Services\MarketData\TradingCalendar;
 use Illuminate\Support\Facades\Auth;
-use Livewire\Attributes\Title;
 use Livewire\Component;
 
-#[Title('Watchlist')]
 class Watchlist extends Component
 {
     public ?string $message = null;
@@ -22,10 +22,25 @@ class Watchlist extends Component
         }
     }
 
-    public function render()
+    public function render(TradingCalendar $calendar)
     {
+        $stocks = Auth::user()->watchlistStocks()->with('ratios')->orderBy('ticker')->get();
+
+        // The next corporate event on or after today (Jakarta date) per stock.
+        $nextEvents = CorporateEvent::query()
+            ->whereIn('stock_id', $stocks->modelKeys())
+            ->whereDate('date', '>=', $calendar->today()->toDateString())
+            ->orderBy('date')
+            ->get()
+            ->unique('stock_id')
+            ->keyBy('stock_id');
+
         return view('livewire.watchlist', [
-            'stocks' => Auth::user()->watchlistStocks()->orderBy('ticker')->get(),
+            'stocks' => $stocks,
+            'nextEvents' => $nextEvents,
+        ])->layout('components.layouts.app', [
+            'title' => __('nav.items.watchlist'),
+            'breadcrumbs' => [__('nav.groups.mine'), __('nav.items.watchlist')],
         ]);
     }
 }

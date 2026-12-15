@@ -2,79 +2,211 @@
 
 namespace App\Livewire;
 
+use App\Enums\CorporateEventType;
+use App\Models\CorporateEvent;
 use App\Models\Stock;
-use App\Support\PriceRange;
-use Carbon\CarbonImmutable;
-use Livewire\Attributes\Locked;
+use App\Services\MarketData\TradingCalendar;
+use App\Services\News\NewsQuery;
+use App\Services\Valuation\ValuationService;
+use Carbon\CarbonInterface;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Str;
+use Livewire\Attributes\Url;
 use Livewire\Component;
+use Livewire\WithPagination;
 
+/**
+ * The Stock page (STK-1..9): a header and tabs. Only the active tab loads its data.
+ */
 class StockShow extends Component
 {
+    use WithPagination;
+
+    /** Tab keys, in display order. */
+    public const TABS = ['overview', 'valuation', 'financials', 'ownership', 'dividends', 'technical', 'news'];
+
+    /** News items per page on the News tab (STK-10). */
+    public const NEWS_PER_PAGE = 20;
+
+    /** Years of dividend history shown (STK-9). */
+    public const DIVIDEND_YEARS = 5;
+
+    /** Quarters and years of financial statements shown (STK-7). */
+    public const QUARTERS = 4;
+
+    public const ANNUAL_YEARS = 4;
+
+    /** Annual rows shown on the Financials tab: statement and line item. */
+    public const ANNUAL_ITEMS = [['income', 'net_income'], ['balance', 'total_assets'], ['balance', 'total_equity']];
+
+    public const STATEMENTS = ['income', 'balance', 'cashflow'];
+
+    /** Widget script of the TradingView Advanced Chart (STK-2a). */
+    public const TRADINGVIEW_SCRIPT = 'https://s3.tradingview.com/external-embedding/embed-widget-advanced-chart.js';
+
     public Stock $stock;
 
-    #[Locked]
-    public string $range = PriceRange::DEFAULT;
+    #[Url(as: 'tab', except: 'overview')]
+    public string $tab = 'overview';
 
-    public function setRange(string $range): void
+    public function setTab(string $tab): void
     {
-        if (! PriceRange::isValid($range)) {
-            return;
+        if (in_array($tab, self::TABS, true)) {
+            $this->tab = $tab;
         }
-
-        $this->range = $range;
-        $this->dispatch('chart-data', chart: $this->chartData()['payload']);
     }
 
     /**
-     * @return array{availability: array<string, bool>, active: ?string, payload: array<string, mixed>, change: ?float, hasPrices: bool}
+     * The TradingView Advanced Chart config for the stock (STK-2a).
+     *
+     * @return array<string, mixed>
      */
-    protected function chartData(): array
+    protected function tradingViewConfig(): array
     {
-        $bounds = $this->stock->prices()->selectRaw('MIN(date) as oldest, MAX(date) as latest')->first();
-        $hasPrices = $bounds?->latest !== null;
-        $oldest = $hasPrices ? CarbonImmutable::parse($bounds->oldest) : null;
-        $latest = $hasPrices ? CarbonImmutable::parse($bounds->latest) : null;
-
-        $availability = PriceRange::availability($oldest, $latest);
-        $requested = PriceRange::isValid($this->range) ? $this->range : PriceRange::DEFAULT;
-        $active = PriceRange::resolve($requested, $availability);
-
-        $points = collect();
-
-        if ($hasPrices) {
-            $query = $this->stock->prices()->orderBy('date');
-
-            if ($active !== null) {
-                $query->where('date', '>=', PriceRange::start($active, $latest)->toDateString());
-            }
-
-            $points = $query->get(['date', 'close']);
-        }
-
-        $first = $points->first()?->close;
-        $last = $points->last()?->close;
-        $change = $first ? ($last - $first) / $first * 100 : null;
-
         return [
-            'availability' => $availability,
-            'active' => $active,
-            'hasPrices' => $hasPrices,
-            'change' => $points->count() >= 2 ? $change : null,
-            'payload' => [
-                'mode' => 'price',
-                'labels' => $points->map(fn ($p) => $p->date->toDateString())->all(),
-                'datasets' => [[
-                    'label' => $this->stock->ticker,
-                    'color' => '#3b82f6',
-                    'data' => $points->pluck('close')->all(),
-                ]],
-            ],
+            'src' => self::TRADINGVIEW_SCRIPT,
+            'symbol' => 'IDX:'.$this->stock->ticker,
+            'interval' => 'D',
+            'theme' => 'dark',
+            'timezone' => 'Asia/Jakarta',
+            'locale' => app()->getLocale() === 'id' ? 'id_ID' : 'en',
         ];
     }
 
-    public function render()
+    /**
+     * Quarterly (latest 4) and annual (4 years) statements as period columns and line-item rows (STK-7).
+     *
+     * @return array{
+     *     quarterly: array<string, array{periods: list<string>, rows: list<array{item: string, label: string, values: array<string, float>}>}>,
+     *     annual: array{periods: list<string>, rows: list<array{statement: string, item: string, label: string, values: array<string, float>}>},
+     *     hasData: bool
+     * }
+     */
+    protected function financials(): array
     {
-        return view('livewire.stock-show', ['chart' => $this->chartData()])
-            ->title($this->stock->ticker.' - '.$this->stock->name);
+        $rows = $this->stock->financialStatements()->get(['statement', 'period', 'period_end', 'line_item', 'value']);
+        $dated = fn (Collection $group): Collection => $group->mapWithKeys(fn ($row) => [$row->period_end->toDateString() => $row->value]);
+
+        $quarterRows = $rows->where('period', 'quarterly');
+        $quarterPeriods = $quarterRows->map(fn ($row) => $row->period_end->toDateString())->unique()->sortDesc()->take(self::QUARTERS)->values();
+
+        $quarterly = [];
+        foreach (self::STATEMENTS as $statement) {
+            $items = $quarterRows->where('statement', $statement)->filter(fn ($row) => $quarterPeriods->contains($row->period_end->toDateString()));
+            $quarterly[$statement] = [
+                'periods' => $quarterPeriods->all(),
+                'rows' => $this->orderedItems($statement, $items->pluck('line_item')->unique()->all())
+                    ->map(fn (string $item): array => [
+                        'item' => $item,
+                        'label' => $this->lineItemLabel($item),
+                        'values' => $dated($items->where('line_item', $item))->all(),
+                    ])->all(),
+            ];
+        }
+
+        $annualRows = $rows->where('period', 'annual');
+        $annualPeriods = $annualRows
+            ->filter(fn ($row) => collect(self::ANNUAL_ITEMS)->contains(fn (array $pair) => $pair === [$row->statement, $row->line_item]))
+            ->map(fn ($row) => $row->period_end->toDateString())->unique()->sortDesc()->take(self::ANNUAL_YEARS)->values();
+
+        $annual = [
+            'periods' => $annualPeriods->all(),
+            'rows' => array_map(fn (array $pair): array => [
+                'statement' => $pair[0],
+                'item' => $pair[1],
+                'label' => $this->lineItemLabel($pair[1]),
+                'values' => $dated($annualRows->where('statement', $pair[0])->where('line_item', $pair[1]))->all(),
+            ], self::ANNUAL_ITEMS),
+        ];
+
+        return ['quarterly' => $quarterly, 'annual' => $annual, 'hasData' => $rows->isNotEmpty()];
+    }
+
+    /**
+     * Dividend history (ex-date and amount, last 5 years), the amounts per year, and the next ex-dividend date (STK-9).
+     *
+     * @return array{history: Collection<int, CorporateEvent>, byYear: array<int, float>, next: ?CarbonInterface}
+     */
+    protected function dividends(TradingCalendar $calendar): array
+    {
+        $today = $calendar->today();
+
+        $history = $this->stock->corporateEvents()
+            ->where('type', CorporateEventType::Dividend->value)
+            ->whereNotNull('amount')
+            ->whereDate('date', '<=', $today->toDateString())
+            ->whereDate('date', '>', $today->subYears(self::DIVIDEND_YEARS)->toDateString())
+            ->orderByDesc('date')
+            ->get();
+
+        $byYear = $history->groupBy(fn ($event) => (int) $event->date->format('Y'))
+            ->map(fn (Collection $events) => (float) $events->sum('amount'))
+            ->sortKeys()
+            ->all();
+
+        $next = $this->stock->corporateEvents()
+            ->where('type', CorporateEventType::Dividend->value)
+            ->whereDate('date', '>=', $today->toDateString())
+            ->orderBy('date')
+            ->first()?->date
+            ?? ($this->stock->ratios?->last_ex_dividend_date?->gte($today->startOfDay()) ? $this->stock->ratios->last_ex_dividend_date : null);
+
+        return ['history' => $history, 'byYear' => $byYear, 'next' => $next];
+    }
+
+    /**
+     * Known line items first, in lang order, then unknown ones alphabetically.
+     *
+     * @param  list<string>  $present
+     * @return Collection<int, string>
+     */
+    private function orderedItems(string $statement, array $present): Collection
+    {
+        $labels = __("stock.line_items.{$statement}");
+        $known = is_array($labels) ? array_keys($labels) : [];
+
+        return collect($known)->filter(fn (string $item) => in_array($item, $present, true))
+            ->merge(collect($present)->diff($known)->sort())
+            ->values();
+    }
+
+    private function lineItemLabel(string $item): string
+    {
+        foreach (self::STATEMENTS as $statement) {
+            $key = "stock.line_items.{$statement}.{$item}";
+
+            if (__($key) !== $key) {
+                return __($key);
+            }
+        }
+
+        return Str::headline($item);
+    }
+
+    public function render(ValuationService $valuation, TradingCalendar $calendar, NewsQuery $newsQuery)
+    {
+        $tab = in_array($this->tab, self::TABS, true) ? $this->tab : 'overview';
+
+        $this->stock->loadMissing(['ratios', 'quote']);
+
+        $data = match ($tab) {
+            'valuation' => ['valuation' => $valuation->forStock($this->stock)],
+            'financials' => ['financials' => $this->financials()],
+            'ownership' => ['ownership' => $this->stock->ownership],
+            'dividends' => ['dividends' => $this->dividends($calendar)],
+            'technical' => ['tradingView' => $this->tradingViewConfig()],
+            'news' => ['news' => $newsQuery->forStock($this->stock, self::NEWS_PER_PAGE)],
+            default => [],
+        };
+
+        return view('livewire.stock-show', ['activeTab' => $tab] + $data)
+            ->layout('components.layouts.app', [
+                'title' => $this->stock->ticker.' - '.$this->stock->name,
+                'breadcrumbs' => [
+                    __('nav.groups.main'),
+                    [__('nav.items.screener'), route('screener')],
+                    $this->stock->ticker,
+                ],
+            ]);
     }
 }

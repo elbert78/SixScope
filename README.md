@@ -8,6 +8,8 @@ A web-based stock screener for the Indonesia Stock Exchange (IDX), built with La
 
 Domain vocabulary lives in [GLOSSARY.md](GLOSSARY.md).
 
+> **SixScope v2 is specified in [docs/PRD.md](docs/PRD.md).** That PRD supersedes the Software Technical Documentation below (sections 1–7). The sections below describe v1 and will be updated as each v2 phase ships.
+
 ## Getting Started
 
 ```sh
@@ -18,22 +20,20 @@ composer run dev            # serve the app, queue, logs and Vite
 
 Demo login: `demo@sixscope.test` / `password`.
 
-### Data providers
+### Market data
 
-SixScope never calls the data provider while serving a page. All pages read from the local database, and a sync command refreshes it.
-
-| `STOCK_DATA_PROVIDER` | Source | Notes |
-| --- | --- | --- |
-| `demo` (default) | Deterministic generated data | Works offline, no API key. |
-| `yahoo` | Yahoo Finance (unofficial, keyless) | Throttled to ~1 req/s. If Yahoo blocks or rate-limits a sync, the run aborts and the previous data is kept. |
+SixScope never calls a data provider while serving a page. All pages read from the local database, and sync commands refresh it. Yahoo Finance (unofficial, keyless) is the only price provider; the Universe and the holiday calendar come from the `fzn0x/idx` CSV files. Each data domain sits behind its own interface in `app/Services/StockData`, bound in `AppServiceProvider`.
 
 ```sh
-php artisan stocks:sync              # refresh quotes, Indicators and price history
+php artisan universe:sync       # Universe (fzn0x/idx universe.csv) + LQ45 flags from config/universe.php
+php artisan calendar:sync       # IDX holidays (fzn0x/idx holidays.csv)
+php artisan quotes:sync         # batched Quotes + one Intraday Point per stock and index
+php artisan prices:sync-daily   # daily OHLCV, dividend/split events, 5-year backfill, Intraday Point pruning
 ```
 
-The scheduler runs `stocks:sync` once per trading day at 17:00 WIB (Asia/Jakarta), after IDX closes. Run `php artisan schedule:work` locally to enable it.
+Schedule (Asia/Jakarta): `universe:sync` and `calendar:sync` Sundays 06:00; `quotes:sync` every 15 minutes 09:00 to 16:15 on Trading Days; `prices:sync-daily` 16:30 on Trading Days. `composer run dev` also runs the scheduler. Every run writes a `sync_runs` row; on HTTP 429, 5xx or a network error the sync keeps the previous data, retries after 1, 5 and 15 minutes, then gives up until the next run.
 
-The Universe (the LQ45 constituents) lives in `config/universe.php`. Edit it by hand after each quarterly LQ45 review.
+LQ45 membership lives in `config/universe.php`. Edit it by hand after each review.
 
 ### Tests
 
@@ -49,7 +49,7 @@ These decisions refine the specification below.
 | --- | --- |
 | Market | IDX stocks only. The Universe is the LQ45 constituents (config file, revised quarterly). |
 | Stack | Laravel 13, Livewire, Alpine, Tailwind CSS 4, SQLite by default. |
-| Data | Local copy refreshed daily by `stocks:sync`; a provider interface with `demo` and `yahoo` implementations. |
+| Data | Local copy refreshed by the sync commands above; one provider interface per data domain, Yahoo as the price provider. |
 | Currency | Rupiah. Prices are shown as `Rp 9,875`; market cap as `Rp 1,234.5T` / `Rp 850.2B`. The market-cap filter takes trillions of rupiah. |
 | Indicators | See [GLOSSARY.md](GLOSSARY.md). Revenue Growth is year-over-year for the latest quarter. A Missing value is shown as "N/A" and fails any active filter on that Indicator. |
 | Market overview | IHSG (plus LQ45 when the provider has it), the top 5 gainers and losers, and the 6 largest stocks as Featured Stocks. |

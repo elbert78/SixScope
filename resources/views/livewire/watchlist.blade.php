@@ -1,74 +1,64 @@
 @use('App\Support\Format')
-<div class="space-y-4">
-    <div>
-        <h1 class="text-2xl font-bold">Watchlist</h1>
-        <p class="text-sm text-gray-400">Stocks you are keeping an eye on.</p>
-    </div>
+<div class="space-y-6">
+    <p class="text-sm text-muted">{{ __('watchlist.intro') }}</p>
 
     @if ($message)
-        <div class="rounded-lg border border-positive/40 bg-positive/10 px-4 py-3 text-sm text-positive" role="status">{{ $message }}</div>
+        <div class="alert-success" role="status">{{ $message }}</div>
     @endif
 
     @if ($stocks->isEmpty())
         <x-empty-state>
-            <p>Your Watchlist is empty.</p>
-            <a href="{{ route('screener') }}" wire:navigate class="btn mt-4">Find stocks in the Screener</a>
+            <p>{{ __('watchlist.empty') }}</p>
+            <a href="{{ route('screener') }}" wire:navigate class="btn mt-4">{{ __('watchlist.find_in_screener') }}</a>
         </x-empty-state>
     @else
-        {{-- Table on larger screens --}}
-        <div class="hidden overflow-x-auto rounded-xl border border-navy-700 bg-navy-800 md:block">
+        <x-card flush class="overflow-x-auto">
             <table class="w-full text-sm">
-                <thead class="border-b border-navy-700 text-left text-xs uppercase tracking-wide text-gray-400">
+                <thead class="table-head">
                     <tr>
-                        <th class="px-4 py-3">Ticker</th>
-                        <th class="px-4 py-3">Name</th>
-                        <th class="px-4 py-3 text-right">Price</th>
-                        <th class="px-4 py-3 text-right">Change</th>
-                        <th class="px-4 py-3 text-right">Change %</th>
-                        <th class="px-4 py-3 text-right">Market cap</th>
-                        <th class="px-4 py-3">Data date</th>
-                        <th class="px-4 py-3"></th>
+                        <th class="px-5 py-3">{{ __('watchlist.columns.ticker') }}</th>
+                        <th class="px-5 py-3">{{ __('watchlist.columns.name') }}</th>
+                        <th class="px-5 py-3 text-right">{{ __('watchlist.columns.price') }}</th>
+                        <th class="px-5 py-3 text-right">{{ __('watchlist.columns.change_percent') }}</th>
+                        <th class="px-5 py-3">{{ __('watchlist.columns.as_of') }}</th>
+                        <th class="px-5 py-3 text-right">{{ __('watchlist.columns.pe') }}</th>
+                        <th class="px-5 py-3 text-right">{{ __('watchlist.columns.pbv') }}</th>
+                        <th class="px-5 py-3 text-right">{{ __('watchlist.columns.dividend_yield') }}</th>
+                        <th class="px-5 py-3">{{ __('watchlist.columns.next_event') }}</th>
+                        <th class="px-5 py-3"></th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-navy-700">
                     @foreach ($stocks as $stock)
-                        <tr wire:key="row-{{ $stock->ticker }}" class="hover:bg-navy-700/50">
-                            <td class="px-4 py-3 font-semibold"><a href="{{ route('stocks.show', $stock) }}" wire:navigate class="text-accent hover:underline">{{ $stock->ticker }}</a></td>
-                            <td class="px-4 py-3 text-gray-300">{{ $stock->name }}</td>
-                            <td class="px-4 py-3 text-right">{{ Format::rupiah($stock->price) }}</td>
-                            <td class="px-4 py-3 text-right"><x-change :value="$stock->price_change" type="rupiah" /></td>
-                            <td class="px-4 py-3 text-right"><x-change :value="$stock->price_change_percent" /></td>
-                            <td class="px-4 py-3 text-right">{{ Format::marketCap($stock->market_cap) }}</td>
-                            <td class="px-4 py-3 text-gray-400">{{ $stock->data_date?->format('j M Y') ?? 'N/A' }}</td>
-                            <td class="px-4 py-3 text-right">
-                                <button type="button" wire:click="remove('{{ $stock->ticker }}')" wire:confirm="Remove {{ $stock->ticker }} from your Watchlist?" class="btn-secondary !px-2 !py-1 !text-xs">Remove</button>
+                        @php $event = $nextEvents->get($stock->id); @endphp
+                        <tr wire:key="row-{{ $stock->ticker }}" class="hover:bg-navy-800/60">
+                            <td class="px-5 py-3 font-semibold">
+                                <a href="{{ route('stocks.show', $stock) }}" wire:navigate class="text-accent hover:underline">{{ $stock->ticker }}</a>
+                                @unless ($stock->is_active)
+                                    <x-badge tone="warning" class="ml-1">{{ __('stock.inactive') }}</x-badge>
+                                @endunless
+                            </td>
+                            <td class="px-5 py-3 text-muted">{{ $stock->name }}</td>
+                            <td class="px-5 py-3 text-right">{{ Format::rupiah($stock->price) }}</td>
+                            <td class="px-5 py-3 text-right"><x-change :value="$stock->price_change_percent" /></td>
+                            <td class="whitespace-nowrap px-5 py-3 text-muted" data-as-of>{{ Format::asOf($stock->as_of) ?? Format::NA }} <span class="text-xs text-subtle">{{ __('watchlist.delayed') }}</span></td>
+                            <td class="px-5 py-3 text-right">{{ Format::multiple($stock->ratios?->pe) }}</td>
+                            <td class="px-5 py-3 text-right">{{ Format::multiple($stock->ratios?->pbv) }}</td>
+                            <td class="px-5 py-3 text-right">{{ Format::percent($stock->ratios?->dividend_yield) }}</td>
+                            <td class="whitespace-nowrap px-5 py-3" data-next-event>
+                                @if ($event)
+                                    {{ Format::date($event->date) }} <span class="text-xs text-muted">{{ __('watchlist.event_types.'.$event->type->value) }}</span>
+                                @else
+                                    <span class="text-muted">—</span>
+                                @endif
+                            </td>
+                            <td class="px-5 py-3 text-right">
+                                <button type="button" wire:click="remove('{{ $stock->ticker }}')" wire:confirm="{{ __('watchlist.remove_confirm', ['ticker' => $stock->ticker]) }}" class="btn-secondary !px-3 !py-1 !text-xs">{{ __('watchlist.remove') }}</button>
                             </td>
                         </tr>
                     @endforeach
                 </tbody>
             </table>
-        </div>
-
-        {{-- Cards on small screens --}}
-        <div class="space-y-3 md:hidden">
-            @foreach ($stocks as $stock)
-                <x-panel wire:key="card-{{ $stock->ticker }}">
-                    <div class="flex items-start justify-between gap-3">
-                        <div class="min-w-0">
-                            <a href="{{ route('stocks.show', $stock) }}" wire:navigate class="text-lg font-semibold text-accent hover:underline">{{ $stock->ticker }}</a>
-                            <p class="truncate text-sm text-gray-400">{{ $stock->name }}</p>
-                        </div>
-                        <div class="text-right">
-                            <p class="font-semibold">{{ Format::rupiah($stock->price) }}</p>
-                            <p class="text-sm"><x-change :value="$stock->price_change" type="rupiah" /> · <x-change :value="$stock->price_change_percent" /></p>
-                        </div>
-                    </div>
-                    <div class="mt-3 flex items-center justify-between text-xs text-gray-400">
-                        <span>Mkt cap {{ Format::marketCap($stock->market_cap) }} · {{ $stock->data_date?->format('j M Y') ?? 'N/A' }}</span>
-                        <button type="button" wire:click="remove('{{ $stock->ticker }}')" wire:confirm="Remove {{ $stock->ticker }} from your Watchlist?" class="btn-secondary !px-2 !py-1 !text-xs">Remove</button>
-                    </div>
-                </x-panel>
-            @endforeach
-        </div>
+        </x-card>
     @endif
 </div>

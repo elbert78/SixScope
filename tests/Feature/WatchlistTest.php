@@ -4,8 +4,11 @@ namespace Tests\Feature;
 
 use App\Livewire\Watchlist;
 use App\Livewire\WatchlistButton;
+use App\Models\CorporateEvent;
 use App\Models\Stock;
+use App\Models\StockRatio;
 use App\Models\User;
+use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
 use Tests\TestCase;
@@ -41,9 +44,63 @@ class WatchlistTest extends TestCase
     public function test_watchlist_shows_na_for_missing_values(): void
     {
         $user = User::factory()->create();
-        $user->watchlistStocks()->attach(Stock::factory()->create(['ticker' => 'GOTO', 'market_cap' => null, 'data_date' => null]));
+        $user->watchlistStocks()->attach(Stock::factory()->create([
+            'ticker' => 'GOTO', 'as_of' => null,
+        ]));
 
         $this->actingAs($user)->get('/watchlist')->assertSee('N/A');
+    }
+
+    /** WL-2 */
+    public function test_wl_2_shows_price_change_as_of_ratios_and_the_next_event_date(): void
+    {
+        $this->travelTo(CarbonImmutable::parse('2026-12-15 17:00', 'Asia/Jakarta'));
+        $user = User::factory()->create();
+        $stock = Stock::factory()->create([
+            'ticker' => 'BBCA', 'price' => 9875, 'previous_close' => 9750,
+            'as_of' => CarbonImmutable::parse('2026-12-15 14:15', 'Asia/Jakarta')->utc(),
+        ]);
+        StockRatio::factory()->create(['stock_id' => $stock->id, 'pe' => 24.5, 'pbv' => 4.25, 'dividend_yield' => 2.1]);
+        CorporateEvent::factory()->create(['stock_id' => $stock->id, 'date' => '2026-12-10']);
+        CorporateEvent::factory()->create(['stock_id' => $stock->id, 'date' => '2027-01-20']);
+        CorporateEvent::factory()->create(['stock_id' => $stock->id, 'date' => '2026-12-18']);
+        $user->watchlistStocks()->attach($stock);
+
+        $this->actingAs($user)->get('/watchlist')
+            ->assertSee('Rp 9,875')
+            ->assertSee('+1.28%')
+            ->assertSee('14:15 WIB')
+            ->assertSee('24.50×')
+            ->assertSee('4.25×')
+            ->assertSee('2.10%')
+            ->assertSeeHtml('data-next-event')
+            ->assertSee('18 Dec 2026')
+            ->assertDontSee('10 Dec 2026')
+            ->assertDontSee('20 Jan 2027');
+    }
+
+    /** WL-2 */
+    public function test_wl_2_shows_a_dash_without_events(): void
+    {
+        $user = User::factory()->create();
+        $stock = Stock::factory()->withRatios(['pe' => 12.34, 'pbv' => 2.5, 'dividend_yield' => 4.2])->create(['ticker' => 'TLKM']);
+        $user->watchlistStocks()->attach($stock);
+
+        $this->actingAs($user)->get('/watchlist')
+            ->assertSee('12.34×')
+            ->assertSee('2.50×')
+            ->assertSee('4.20%')
+            ->assertSee('—');
+    }
+
+    /** WL-2 */
+    public function test_wl_2_missing_ratios_show_na(): void
+    {
+        $user = User::factory()->create();
+        $stock = Stock::factory()->withRatios(['pe' => null, 'pbv' => null, 'dividend_yield' => null])->create();
+        $user->watchlistStocks()->attach($stock);
+
+        Livewire::actingAs($user)->test(Watchlist::class)->assertSee('N/A');
     }
 
     public function test_empty_watchlist_links_to_screener(): void
@@ -82,41 +139,6 @@ class WatchlistTest extends TestCase
     {
         $stock = Stock::factory()->create();
 
-        Livewire::test(WatchlistButton::class, ['stock' => $stock, 'compact' => true])->assertSee('Add to Watchlist');
-    }
-
-    public function test_guest_flow_adds_pending_stock_after_login(): void
-    {
-        $user = User::factory()->create(['password' => 'password123']);
-        $stock = Stock::factory()->create(['ticker' => 'BBCA']);
-
-        Livewire::test(WatchlistButton::class, ['stock' => $stock])
-            ->call('toggle')
-            ->assertRedirect(route('login'));
-
-        $this->assertSame('BBCA', session('watchlist.pending'));
-        $this->assertSame(route('stocks.show', $stock), session('url.intended'));
-
-        $this->post('/login', ['email' => $user->email, 'password' => 'password123'])
-            ->assertRedirect(route('stocks.show', $stock))
-            ->assertSessionHas('status', 'BBCA added to your Watchlist');
-
-        $this->assertTrue($user->watchlistStocks()->whereKey($stock)->exists());
-        $this->assertNull(session('watchlist.pending'));
-    }
-
-    public function test_guest_flow_adds_pending_stock_after_register(): void
-    {
-        $stock = Stock::factory()->create(['ticker' => 'BBCA']);
-
-        Livewire::test(WatchlistButton::class, ['stock' => $stock])->call('toggle');
-
-        $this->post('/register', [
-            'name' => 'Jane', 'email' => 'jane@example.com',
-            'password' => 'password123', 'password_confirmation' => 'password123',
-        ]);
-
-        $user = User::where('email', 'jane@example.com')->firstOrFail();
-        $this->assertTrue($user->watchlistStocks()->whereKey($stock)->exists());
+        Livewire::actingAs(User::factory()->create())->test(WatchlistButton::class, ['stock' => $stock, 'compact' => true])->assertSee('Add to Watchlist');
     }
 }

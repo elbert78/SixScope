@@ -1,0 +1,95 @@
+{
+  "chart": {
+    "result": [
+      {
+        "meta": {
+          "currency": "IDR",
+          "symbol": "BBCA.JK",
+          "exchangeName": "JKT",
+          "gmtoffset": 25200,
+          "timezone": "WIB",
+          "instrumentType": "EQUITY",
+          "regularMarketPrice": 9065,
+          "dataGranularity": "1d",
+          "range": "5d"
+        },
+        "timestamp": [
+          1796781600,
+          1796868000,
+          1796954400,
+          1797213600,
+          1797300000
+        ],
+        "indicators": {
+          "quote": [
+            {
+              "open": [
+                9000,
+                9010,
+                9020,
+                9030,
+                9040
+              ],
+              "high": [
+                9060,
+                9070,
+                9080,
+                9090,
+                9100
+              ],
+              "low": [
+                8950,
+                8960,
+                8970,
+                8980,
+                8990
+              ],
+              "close": [
+                9025,
+                9035,
+                9045,
+                9055,
+                9065
+              ],
+              "volume": [
+                1000000,
+                1001000,
+                1002000,
+                1003000,
+                1004000
+              ]
+            }
+          ],
+          "adjclose": [
+            {
+              "adjclose": [
+                9025,
+                9035,
+                9045,
+                9055,
+                9065
+              ]
+            }
+          ]
+        },
+        "events": {
+          "dividends": {
+            "1796868000": {
+              "amount": 210.0,
+              "date": 1796868000
+            }
+          },
+          "splits": {
+            "1796954400": {
+              "date": 1796954400,
+              "numerator": 2,
+              "denominator": 1,
+              "splitRatio": "2:1"
+            }
+          }
+        }
+      }
+    ],
+    "error": null
+  }
+}

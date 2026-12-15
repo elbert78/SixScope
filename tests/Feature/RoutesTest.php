@@ -11,58 +11,71 @@ class RoutesTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_public_pages_return_ok(): void
+    public function test_guest_pages_return_ok(): void
+    {
+        foreach (['/login', '/forgot-password'] as $url) {
+            $this->get($url)->assertOk();
+        }
+    }
+
+    public function test_guests_can_try_the_sample_screener_without_access_to_the_overview(): void
+    {
+        Stock::factory()->create(['ticker' => 'TEST', 'as_of' => '2026-12-15 07:15:00']);
+
+        $this->get(route('home'))
+            ->assertOk()
+            ->assertSee('Sample data')
+            ->assertSee(route('login'))
+            ->assertDontSee('14:15 WIB')
+            ->assertDontSeeHtml('data-card=');
+    }
+
+    public function test_auth_1_app_pages_require_login(): void
     {
         Stock::factory()->create(['ticker' => 'BBCA']);
 
-        foreach (['/', '/screener', '/compare', '/stocks/BBCA', '/login', '/register', '/forgot-password'] as $url) {
+        foreach (['/screener', '/compare', '/stocks/BBCA', '/watchlist', '/settings', '/admin/users'] as $url) {
+            $this->get($url)->assertRedirect('/login');
+        }
+    }
+
+    public function test_auth_9_compare_requires_login(): void
+    {
+        $this->get(route('compare'))->assertRedirect('/login');
+    }
+
+    public function test_authenticated_pages_return_ok(): void
+    {
+        Stock::factory()->create(['ticker' => 'BBCA']);
+        $this->actingAs(User::factory()->create());
+
+        foreach (['/', '/screener', '/compare', '/stocks/BBCA', '/watchlist', '/settings'] as $url) {
             $this->get($url)->assertOk();
         }
     }
 
     public function test_unknown_ticker_is_404(): void
     {
-        $this->get('/stocks/NOPE')->assertNotFound();
-    }
-
-    public function test_guests_are_redirected_to_login(): void
-    {
-        $this->get('/watchlist')->assertRedirect('/login');
-        $this->get('/profile')->assertRedirect('/login');
-    }
-
-    public function test_authenticated_pages_return_ok(): void
-    {
-        $this->actingAs(User::factory()->create());
-
-        $this->get('/watchlist')->assertOk();
-        $this->get('/profile')->assertOk();
+        $this->actingAs(User::factory()->create())->get('/stocks/NOPE')->assertNotFound();
     }
 
     public function test_login_honours_intended_url(): void
     {
         $user = User::factory()->create();
 
-        $this->get('/profile');
-        $this->post('/login', ['email' => $user->email, 'password' => 'password'])->assertRedirect('/profile');
+        $this->get('/settings');
+        $this->post('/login', ['email' => $user->email, 'password' => 'password'])->assertRedirect('/settings');
     }
 
-    public function test_registration_enforces_min_password_length(): void
+    /** NAV-5 */
+    public function test_nav_5_layout_shows_disclaimer_and_latest_as_of_time(): void
     {
-        $this->post('/register', ['name' => 'A', 'email' => 'a@example.com', 'password' => 'short', 'password_confirmation' => 'short'])
-            ->assertSessionHasErrors('password');
+        Stock::factory()->create(['as_of' => '2026-12-15 07:15:00']);
+        Stock::factory()->create(['as_of' => '2026-12-14 07:15:00']);
 
-        $this->post('/register', ['name' => 'A', 'email' => 'a@example.com', 'password' => 'longenough', 'password_confirmation' => 'longenough'])
-            ->assertRedirect('/watchlist');
-        $this->assertAuthenticated();
-    }
-
-    public function test_layout_shows_disclaimer_and_data_date(): void
-    {
-        Stock::factory()->create(['data_date' => '2026-11-30']);
-
-        $this->get('/')
+        $this->actingAs(User::factory()->create())->get('/')
             ->assertSee('For research purposes only. Not investment advice.')
-            ->assertSee('Data as of 30 Nov 2026');
+            ->assertSee('14:15 WIB')
+            ->assertSee('delayed');
     }
 }

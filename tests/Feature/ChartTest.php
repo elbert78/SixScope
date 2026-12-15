@@ -15,7 +15,7 @@ class ChartTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_normalised_performance_is_rebased_to_zero(): void
+    public function test_cmp_3_normalised_performance_is_rebased_to_100(): void
     {
         $a = Stock::factory()->create(['ticker' => 'AAAA']);
         $b = Stock::factory()->create(['ticker' => 'BBBB']);
@@ -33,11 +33,11 @@ class ChartTest extends TestCase
             ->assertViewHas('chart', function ($chart) {
                 $payload = $chart['payload'];
 
-                return $payload['mode'] === 'percent'
+                return $payload['mode'] === 'index'
                     && $payload['labels'] === ['2026-06-28', '2026-06-29', '2026-06-30']
                     && $payload['datasets'][0]['label'] === 'AAAA'
-                    && $payload['datasets'][0]['data'] === [0.0, 10.0, 50.0]
-                    && $payload['datasets'][1]['data'] === [0.0, -5.0, -50.0]
+                    && $payload['datasets'][0]['data'] === [100.0, 110.0, 150.0]
+                    && $payload['datasets'][1]['data'] === [100.0, 95.0, 50.0]
                     && $payload['datasets'][0]['color'] !== $payload['datasets'][1]['color'];
             });
     }
