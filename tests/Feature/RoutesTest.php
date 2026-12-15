@@ -18,11 +18,23 @@ class RoutesTest extends TestCase
         }
     }
 
+    public function test_guests_can_try_the_sample_screener_without_access_to_the_overview(): void
+    {
+        Stock::factory()->create(['ticker' => 'TEST', 'as_of' => '2026-12-15 07:15:00']);
+
+        $this->get(route('home'))
+            ->assertOk()
+            ->assertSee('Sample data')
+            ->assertSee(route('login'))
+            ->assertDontSee('14:15 WIB')
+            ->assertDontSeeHtml('data-card=');
+    }
+
     public function test_auth_1_app_pages_require_login(): void
     {
         Stock::factory()->create(['ticker' => 'BBCA']);
 
-        foreach (['/', '/screener', '/compare', '/stocks/BBCA', '/watchlist', '/settings', '/admin/users'] as $url) {
+        foreach (['/screener', '/compare', '/stocks/BBCA', '/watchlist', '/settings', '/admin/users'] as $url) {
             $this->get($url)->assertRedirect('/login');
         }
     }

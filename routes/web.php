@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\InviteController;
 use App\Http\Controllers\LocaleController;
+use App\Http\Middleware\ShowLandingPageToGuests;
 use App\Livewire\Admin\Sync;
 use App\Livewire\Admin\Universe;
 use App\Livewire\Admin\Users;
@@ -23,8 +24,11 @@ Route::middleware('guest')->group(function () {
     Route::post('/invites/{token}', [InviteController::class, 'accept'])->name('invites.accept');
 });
 
+Route::get('/', Home::class)
+    ->middleware([ShowLandingPageToGuests::class, 'auth', 'active'])
+    ->name('home');
+
 Route::middleware(['auth', 'active'])->group(function () {
-    Route::get('/', Home::class)->name('home');
     Route::get('/screener', Screener::class)->name('screener');
     Route::get('/stocks/{stock:ticker}', StockShow::class)->name('stocks.show');
     Route::get('/compare', Compare::class)->name('compare');

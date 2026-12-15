@@ -77,3 +77,20 @@
         @apply border-b border-line text-left text-xs font-medium text-muted;
     }
 }
+
+@layer components {
+    .landing-shade {
+        background: linear-gradient(to bottom, var(--color-navy-950) 43%, transparent 74%);
+    }
+
+    @media (width >= 48rem) {
+        .landing-shade {
+            background: linear-gradient(to right, var(--color-navy-950) 0%, --alpha(var(--color-navy-950) / 86%) 29%, transparent 68%);
+        }
+    }
+
+    .landing-demo:has([value="1"]:checked) [data-high-yield="0"],
+    .landing-demo:has([value="2"]:checked) [data-low-pe="0"] {
+        display: none;
+    }
+}
