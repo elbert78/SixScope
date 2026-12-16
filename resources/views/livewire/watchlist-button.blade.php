@@ -6,13 +6,14 @@
         @class([
             'btn-secondary' => $watching,
             'btn' => ! $watching,
-            '!px-2 !py-1 !text-xs' => $compact,
+            'btn-sm !px-2' => $compact,
         ])
         title="{{ $label }}">
+        <x-icon name="star" @class(['size-4', 'fill-current text-accent' => $watching]) />
         @if ($compact)
-            {{ $watching ? '★' : '☆' }}<span class="sr-only">{{ $label }}</span>
+            <span class="sr-only">{{ $label }}</span>
         @else
-            {{ $watching ? '★' : '☆' }} {{ $label }}
+            {{ $label }}
         @endif
     </button>
     @if ($message)

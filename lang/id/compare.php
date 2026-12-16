@@ -2,6 +2,14 @@
 
 return [
     'title' => 'Bandingkan saham',
+    'heading' => 'Bandingkan',
+    'subtitle' => 'Sandingkan hingga :max saham IDX: kinerja harga, valuasi, dan fundamental.',
+    'selection_hint' => 'Pilih dua hingga lima saham. Urutannya menentukan warna setiap saham pada grafik.',
+    'count_label' => ':count dari :max saham dipilih',
+    'open_slot' => 'Slot kosong',
+    'empty_title' => 'Belum ada yang dibandingkan',
+    'empty_body' => 'Setelah dua saham atau lebih dipilih, grafik kinerja terindeks dan matriks rasio akan muncul di sini.',
+    'matrix_hint' => 'Harga terakhir, perubahan, dan semua rasio, dikelompokkan per kategori.',
     'ignored' => 'Simbol tidak dikenal diabaikan: :symbols.',
     'overflow' => 'Anda dapat membandingkan maksimal :max saham; :count simbol tambahan diabaikan.',
     'selected' => 'Saham terpilih',
@@ -19,6 +27,7 @@ return [
         'sector' => 'Sektor',
     ],
     'best_note' => 'Sel yang disorot menandai nilai terbaik pada satu baris: P/E, PBV, P/S, EV/EBITDA, dan DER terendah (hanya nilai positif) serta nilai tertinggi untuk rasio lainnya. Nilai kosong dan nilai yang sama tidak disorot.',
+    'best_sr' => 'Terbaik di baris:',
     'performance' => 'Kinerja',
     'no_history' => 'Data riwayat harga tidak tersedia untuk saham yang dipilih.',
     'return_note' => 'Kinerja terindeks (100 = penutupan pertama dalam rentang)',

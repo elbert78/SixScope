@@ -2,7 +2,12 @@
 
 return [
     'title' => 'Settings',
+    'subtitle' => 'Your profile, password, language and session.',
     'account_details' => 'Account details',
+    'account_subtitle' => 'Your name and the email you sign in with.',
+    'password_subtitle' => 'Enter your current password to choose a new one.',
+    'language_subtitle' => 'Used for menus, numbers and dates.',
+    'session_subtitle' => 'Signed in as :email on this device.',
     'full_name' => 'Full name',
     'email' => 'Email',
     'save_changes' => 'Save changes',
@@ -23,6 +28,9 @@ return [
     'log_out' => 'Log out',
     'two_factor' => [
         'title' => 'Two-factor authentication',
+        'on' => 'On',
+        'off' => 'Off',
+        'setup' => 'Setting up',
         'intro' => 'Admin accounts should protect sign-in with an authenticator app.',
         'disabled' => 'Two-factor authentication is not enabled.',
         'enable' => 'Enable',

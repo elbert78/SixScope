@@ -13,9 +13,9 @@
         data-stock-picker
     >
     @if ($results->isNotEmpty())
-        <div class="absolute left-0 right-0 z-30 mt-1 overflow-hidden rounded-xl border border-navy-700 bg-navy-900 shadow-xl shadow-black/40">
+        <div class="dropdown absolute right-0 left-0 z-30 mt-1">
             @foreach ($results as $result)
-                <button type="button" wire:click="pickStock({{ $result->id }})" wire:key="pick-{{ $result->id }}" class="flex w-full items-baseline gap-2 px-3 py-2 text-left text-sm hover:bg-navy-800">
+                <button type="button" wire:click="pickStock({{ $result->id }})" wire:key="pick-{{ $result->id }}" class="dropdown-item items-baseline">
                     <span class="font-semibold">{{ $result->ticker }}</span>
                     <span class="truncate text-muted">{{ $result->name }}</span>
                 </button>
@@ -23,6 +23,6 @@
         </div>
     @endif
     @if ($error)
-        <p class="mt-1 text-xs text-negative">{{ $error }}</p>
+        <p class="mt-1.5 text-xs text-negative" role="alert">{{ $error }}</p>
     @endif
 </div>

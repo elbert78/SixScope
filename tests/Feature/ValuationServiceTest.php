@@ -214,12 +214,12 @@ class ValuationServiceTest extends TestCase
         $this->assertSame('2026-12-14', $band['to']);
     }
 
-    public function test_stk_6_other_metrics_use_ratio_snapshots_only_and_need_two_points(): void
+    public function test_stk_6_other_metrics_retain_single_snapshots_and_ignore_null_values(): void
     {
         $stock = $this->stock('Coal', 'Energy', ['roe' => 12, 'ps' => 2]);
         RatioSnapshot::factory()->create(['stock_id' => $stock->id, 'date' => '2025-12-15', 'roe' => 10, 'ps' => 1]);
 
-        $this->assertNull($this->valuation($stock, 'roe')['history'], 'one point is not a band');
+        $this->assertSame(1, $this->valuation($stock, 'roe')['history']['points']);
 
         RatioSnapshot::factory()->create(['stock_id' => $stock->id, 'date' => '2026-12-14', 'roe' => 20, 'ps' => null]);
 
@@ -230,7 +230,7 @@ class ValuationServiceTest extends TestCase
         $this->assertEquals(15.0, $roe['median']);
         $this->assertEquals(12.0, $roe['current']);
         $this->assertSame(1.0, $roe['years']);
-        $this->assertNull($this->valuation($stock, 'ps')['history'], 'a null snapshot value is not a point');
+        $this->assertSame(1, $this->valuation($stock, 'ps')['history']['points'], 'a null snapshot value is not a point');
     }
 
     public function test_stk_6_snapshots_older_than_five_years_are_ignored(): void

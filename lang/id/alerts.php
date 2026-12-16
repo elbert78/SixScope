@@ -1,7 +1,17 @@
 <?php
 
 return [
-    'intro' => 'Peringatan diperiksa setiap kali harga dan berita diperbarui. Peringatan yang terpicu muncul di lonceng dan di riwayat di bawah.',
+    'intro' => 'Dapatkan notifikasi di lonceng saat saham memenuhi salah satu kondisi Anda.',
+    'timing' => [
+        'quotes_title' => 'Harga, pergerakan, volume, dan ex-dividen',
+        'quotes' => 'Diperiksa setiap kali data pasar diperbarui: saat SixScope dibuka dan harga tersimpan lebih dari :minutes menit.',
+        'news_title' => 'Berita',
+        'news' => 'Diperiksa di setiap sinkronisasi berita, tiap 15 menit, untuk judul yang ditandai dengan saham tersebut.',
+    ],
+    'rule_count' => ':count aturan',
+    'rules_title' => 'Aturan peringatan',
+    'form_subtitle' => 'Pilih saham, pilih kondisi, lalu tentukan ambangnya.',
+    'empty_title' => 'Belum ada peringatan',
     'new' => 'Peringatan baru',
     'edit' => 'Ubah peringatan',
     'created' => 'Peringatan dibuat.',
@@ -10,7 +20,7 @@ return [
     'disarmed' => 'Peringatan dinonaktifkan.',
     'deleted' => 'Peringatan dihapus.',
     'delete_confirm' => 'Hapus peringatan ini?',
-    'empty' => 'Anda belum punya peringatan.',
+    'empty' => 'Buat satu agar tahu saat saham melewati harga tertentu, bergerak tajam, volumenya melonjak, atau masuk berita.',
     'rearm' => 'Aktifkan',
     'disarm' => 'Nonaktifkan',
     'days' => ':days hari',

@@ -1,6 +1,12 @@
 <?php
 
 return [
+    'subtitle' => 'Dividends, earnings and IDX holidays ahead, plus stocks recently added to SixScope.',
+    'upcoming_summary' => 'Next :days days · :count events',
+    'event_count' => '{1} :count event|[0,*] :count events',
+    'empty_title' => 'Nothing scheduled',
+    'show_more_listings' => 'Show :count more',
+    'listing_shown' => ':shown of :total',
     'upcoming' => 'Upcoming events',
     'scope' => 'Stocks',
     'range' => 'Range',
@@ -21,8 +27,8 @@ return [
     'economic' => 'Economic calendar: Indonesia',
     'tradingview_attribution' => 'Economic calendar by TradingView',
     'tradingview_note' => 'TradingView data is delayed and is not a source of today\'s prices.',
-    'listing_updates' => 'Listing updates',
-    'new_listings' => 'New in the universe, last :days days',
+    'listing_updates' => 'Added to the universe',
+    'new_listings' => 'Stocks added to the SixScope universe in the last :days days, with the date each was added.',
     'no_new_listings' => 'No new stocks.',
     'listing_news' => 'Latest listing news',
     'no_listing_news' => 'No listing news.',

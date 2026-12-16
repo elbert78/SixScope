@@ -131,6 +131,21 @@ class CalendarPageTest extends TestCase
     }
 
     /** CAL-3 */
+    public function test_new_listings_are_shown_in_batches(): void
+    {
+        $this->bbca->forceFill(['created_at' => now()->subDays(40)])->save();
+        $this->tlkm->forceFill(['created_at' => now()->subDays(40)])->save();
+        foreach (range(1, Calendar::LISTING_BATCH + 5) as $number) {
+            Stock::factory()->create(['ticker' => sprintf('NW%02d', $number), 'created_at' => now()->subDay()]);
+        }
+
+        Livewire::actingAs($this->user)->test(Calendar::class)
+            ->assertSee('NW20')->assertDontSee('NW21')->assertSeeHtml('data-more-listings')
+            ->call('showMoreListings')
+            ->assertSee('NW25')->assertDontSeeHtml('data-more-listings');
+    }
+
+    /** CAL-3 */
     public function test_listing_updates_show_empty_messages(): void
     {
         $this->actingAs($this->user)->get(route('calendar'))

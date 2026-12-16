@@ -1,12 +1,21 @@
 <?php
 
 return [
+    'brand_subtitle' => 'Riset IDX',
     'primary' => 'Navigasi utama',
     'breadcrumb' => 'Jejak halaman',
     'groups' => [
         'main' => 'Utama',
         'mine' => 'Milik Saya',
         'info' => 'Info',
+    ],
+    'sections' => [
+        'dashboard' => 'Dasbor',
+        'main' => 'Riset',
+        'mine' => 'Ruang kerja saya',
+        'info' => 'Informasi pasar',
+        'account' => 'Akun',
+        'admin' => 'Administrasi',
     ],
     'items' => [
         'overview' => 'Ikhtisar',
@@ -28,6 +37,10 @@ return [
         'en' => 'English',
         'id' => 'Bahasa Indonesia',
     ],
+    'unread' => 'belum dibaca',
+    'market_open' => 'Pasar buka',
+    'market_closed' => 'Pasar tutup',
+    'last_quote' => 'Kuotasi terakhir :time · tertunda',
     'logout' => 'Keluar',
     'disclaimer' => 'Hanya untuk keperluan riset. Bukan nasihat investasi.',
     'as_of' => 'Per :time · tertunda',

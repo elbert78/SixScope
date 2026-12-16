@@ -188,7 +188,7 @@ class HomeTest extends TestCase
     }
 
     /** OV-1 */
-    public function test_ov_1_the_news_card_shows_six_items_with_watchlist_stocks_first(): void
+    public function test_ov_1_the_news_card_shows_three_items_with_watchlist_stocks_first(): void
     {
         $stock = Stock::factory()->create(['ticker' => 'BBCA']);
         $this->user->watchlistStocks()->attach($stock);
@@ -198,7 +198,7 @@ class HomeTest extends TestCase
 
         $response = $this->get('/')->assertSeeHtml('data-card="news"')->assertSee('Watchlist story');
 
-        $this->assertSame(6, substr_count($response->getContent(), 'data-news-item='));
+        $this->assertSame(Home::NEWS_LIMIT, substr_count($response->getContent(), 'data-news-item='));
         $this->assertLessThan(strpos($response->getContent(), 'data-news-item="'.NewsItem::where('id', '!=', $older->id)->latest('published_at')->first()->id), strpos($response->getContent(), 'data-news-item="'.$older->id));
     }
 

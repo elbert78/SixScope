@@ -2,5 +2,5 @@
 @props(['at' => null])
 
 @if ($at)
-    <span {{ $attributes->class('text-xs text-subtle') }} data-as-of>{{ __('nav.as_of', ['time' => \App\Support\Format::asOf($at)]) }}</span>
+    <span {{ $attributes->class('text-xs text-subtle tabular-nums') }} data-as-of>{{ __('nav.as_of', ['time' => \App\Support\Format::asOf($at)]) }}</span>
 @endif

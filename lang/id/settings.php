@@ -2,7 +2,12 @@
 
 return [
     'title' => 'Pengaturan',
+    'subtitle' => 'Profil, kata sandi, bahasa, dan sesi Anda.',
     'account_details' => 'Detail akun',
+    'account_subtitle' => 'Nama Anda dan email yang dipakai untuk masuk.',
+    'password_subtitle' => 'Masukkan kata sandi saat ini untuk memilih yang baru.',
+    'language_subtitle' => 'Dipakai untuk menu, angka, dan tanggal.',
+    'session_subtitle' => 'Masuk sebagai :email di perangkat ini.',
     'full_name' => 'Nama lengkap',
     'email' => 'Email',
     'save_changes' => 'Simpan perubahan',
@@ -23,6 +28,9 @@ return [
     'log_out' => 'Keluar',
     'two_factor' => [
         'title' => 'Autentikasi dua faktor',
+        'on' => 'Aktif',
+        'off' => 'Nonaktif',
+        'setup' => 'Sedang disiapkan',
         'intro' => 'Akun Admin sebaiknya diamankan dengan aplikasi autentikator.',
         'disabled' => 'Autentikasi dua faktor belum diaktifkan.',
         'enable' => 'Aktifkan',

@@ -2,6 +2,15 @@
 
 return [
     'new' => 'New portfolio',
+    'heading' => 'Portfolio',
+    'subtitle' => 'Track holdings, profit and loss, and expected dividends from your own transactions.',
+    'switch' => 'Portfolios',
+    'form_hint' => 'Fees and dividend tax are applied automatically to new transactions and dividends.',
+    'empty_title' => 'No portfolio yet',
+    'chart_subtitle' => 'Daily market value of your holdings at closing prices.',
+    'chart_footer' => 'Market value at each close',
+    'holdings_count' => '{1} :count open position|[0,*] :count open positions',
+    'transactions_subtitle' => 'Buys and sells, newest first. Fees follow the portfolio settings unless overridden.',
     'edit_settings' => 'Edit portfolio',
     'name' => 'Name',
     'buy_fee' => 'Buy fee (%)',
@@ -19,6 +28,8 @@ return [
         'realized' => 'Realized P/L',
         'dividends' => 'Dividends',
         'total_return' => 'Total return',
+        'vs_previous_close' => 'vs. previous close',
+        'on_cost' => 'on cost',
     ],
     'chart_title' => 'Portfolio value',
     'chart_series' => 'Value',
@@ -55,6 +66,8 @@ return [
     ],
     'columns' => [
         'ticker' => 'Ticker',
+        'stock' => 'Stock',
+        'actions' => 'Actions',
         'lots' => 'Lots',
         'shares' => 'Shares',
         'average_cost' => 'Average cost',

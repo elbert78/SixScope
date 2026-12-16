@@ -59,7 +59,7 @@ class News extends Component
             'hasFilters' => $this->source !== '' || $this->ticker !== '' || $this->watchlistOnly || $this->listingOnly || $this->search !== '',
         ])->layout('components.layouts.app', [
             'title' => __('nav.items.news'),
-            'breadcrumbs' => [__('nav.groups.main'), __('nav.items.news')],
+            'breadcrumbs' => [__('nav.groups.info'), __('nav.items.news')],
         ]);
     }
 }

@@ -38,6 +38,9 @@ class StockShow extends Component
 
     public const ANNUAL_YEARS = 4;
 
+    /** Observations a valuation history needs before its min-median-max band is drawn (STK-6); fewer show "Building history". */
+    public const MIN_BAND_OBSERVATIONS = 20;
+
     /** Annual rows shown on the Financials tab: statement and line item. */
     public const ANNUAL_ITEMS = [['income', 'net_income'], ['balance', 'total_assets'], ['balance', 'total_equity']];
 
@@ -216,6 +219,7 @@ class StockShow extends Component
         return view('livewire.stock-show', ['activeTab' => $tab] + $data)
             ->layout('components.layouts.app', [
                 'title' => $this->stock->ticker.' - '.$this->stock->name,
+                'initials' => Str::substr($this->stock->ticker, 0, 2),
                 'breadcrumbs' => [
                     __('nav.groups.main'),
                     [__('nav.items.screener'), route('screener')],

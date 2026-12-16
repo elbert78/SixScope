@@ -14,7 +14,11 @@ use Carbon\CarbonInterface;
  * couple of minutes); longer ranges read the stored daily bars after PriceHistoryService has topped them up. A failed Yahoo call
  * leaves whatever is stored or cached: the chart shows it, or the usual empty state when there is nothing.
  *
- * @phpstan-type ChartData array{availability: array<string, bool>, active: ?string, hasData: bool, change: ?float, asOf: ?CarbonInterface, previousClose: ?float, payload: array<string, mixed>}
+ * `asOf` is the last intraday point; for daily ranges it is the end of the last Trading Day, so show `from`/`to` (the first and
+ * last trading dates of the underlying daily prices, Y-m-d) instead of a time when `daily` is true. `granularity` is
+ * 'intraday' (1D, 1W), 'weekly' (5Y candles, dated on each week's first Trading Day) or 'daily'.
+ *
+ * @phpstan-type ChartData array{availability: array<string, bool>, active: ?string, hasData: bool, change: ?float, asOf: ?CarbonInterface, daily: bool, granularity: string, from: ?string, to: ?string, previousClose: ?float, payload: array<string, mixed>}
  */
 class PriceChartService
 {
@@ -91,6 +95,9 @@ class PriceChartService
         $asOf = null;
         $previousClose = null;
         $change = null;
+        $from = null;
+        $to = null;
+        $granularity = in_array($active, ['1D', '1W'], true) ? 'intraday' : ($active === '5Y' ? 'weekly' : 'daily');
 
         if ($active === '1D' || $active === '1W') {
             $shown = $this->window($points, $active === '1D' ? $dayStart : $weekStart, $dayEnd);
@@ -121,10 +128,13 @@ class PriceChartService
                 'high' => $price->high === null ? null : (float) $price->high,
                 'low' => $price->low === null ? null : (float) $price->low,
                 'close' => (float) $price->close,
-            ])->all(), $active === '5Y');
+            ])->all(), $granularity === 'weekly');
             $labels = array_column($candles, 'date');
             $values = array_column($candles, 'close');
             $asOf = $prices->isEmpty() ? null : CarbonImmutable::parse($prices->last()->date->toDateString(), TradingCalendar::TIMEZONE)->endOfDay();
+            // Coverage comes from the underlying daily prices: a weekly candle is dated on its first Trading Day.
+            $from = $prices->first()?->date->toDateString();
+            $to = $prices->last()?->date->toDateString();
             $change = $this->change($prices->first()?->close, $prices->last()?->close, $prices->count() >= 2);
         }
 
@@ -149,16 +159,21 @@ class PriceChartService
             'hasData' => $labels !== [],
             'change' => $change,
             'asOf' => $asOf,
+            'daily' => $candles !== [],
+            'granularity' => $granularity,
+            'from' => $candles === [] ? null : $from,
+            'to' => $candles === [] ? null : $to,
             'previousClose' => $previousClose,
             'payload' => [
                 'mode' => 'price',
                 'unit' => $subject instanceof Stock ? 'rupiah' : 'points',
-                'granularity' => in_array($active, ['1D', '1W'], true) ? 'intraday' : 'daily',
+                'granularity' => $granularity,
                 'type' => $candles === [] ? 'line' : 'candlestick',
                 'range' => $active,
                 'labels' => $labels,
                 'datasets' => $datasets,
                 'candles' => $candles,
+                'weekOf' => $granularity === 'weekly' ? __('chart.week_of') : null,
             ],
         ];
     }

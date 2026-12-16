@@ -2,6 +2,15 @@
 
 return [
     'new' => 'Portofolio baru',
+    'heading' => 'Portofolio',
+    'subtitle' => 'Pantau kepemilikan, laba rugi, dan dividen yang diharapkan dari transaksi Anda sendiri.',
+    'switch' => 'Daftar portofolio',
+    'form_hint' => 'Biaya dan pajak dividen diterapkan otomatis pada transaksi dan dividen baru.',
+    'empty_title' => 'Belum ada portofolio',
+    'chart_subtitle' => 'Nilai pasar harian kepemilikan Anda pada harga penutupan.',
+    'chart_footer' => 'Nilai pasar pada setiap penutupan',
+    'holdings_count' => ':count posisi terbuka',
+    'transactions_subtitle' => 'Beli dan jual, terbaru lebih dulu. Biaya mengikuti pengaturan portofolio kecuali diubah.',
     'edit_settings' => 'Ubah portofolio',
     'name' => 'Nama',
     'buy_fee' => 'Biaya beli (%)',
@@ -19,6 +28,8 @@ return [
         'realized' => 'Laba/rugi terealisasi',
         'dividends' => 'Dividen',
         'total_return' => 'Total imbal hasil',
+        'vs_previous_close' => 'vs. penutupan sebelumnya',
+        'on_cost' => 'atas biaya',
     ],
     'chart_title' => 'Nilai portofolio',
     'chart_series' => 'Nilai',
@@ -55,6 +66,8 @@ return [
     ],
     'columns' => [
         'ticker' => 'Kode',
+        'stock' => 'Saham',
+        'actions' => 'Tindakan',
         'lots' => 'Lot',
         'shares' => 'Saham',
         'average_cost' => 'Harga rata-rata',

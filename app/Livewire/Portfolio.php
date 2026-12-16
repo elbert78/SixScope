@@ -344,7 +344,8 @@ class Portfolio extends Component
         return [
             'mode' => 'price',
             'granularity' => 'daily',
-            'range' => $this->chartRange,
+            // The payload contract uses null for "all data" (the ALL button).
+            'range' => self::CHART_RANGES[$this->chartRange] === null ? null : $this->chartRange,
             'labels' => array_column($series, 'date'),
             'datasets' => [['label' => __('portfolio.chart_series'), 'color' => ChartPalette::SERIES[0], 'data' => array_column($series, 'value')]],
         ];

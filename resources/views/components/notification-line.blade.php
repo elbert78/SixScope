@@ -32,6 +32,6 @@
         {{ __('alerts.notification.'.$type->value, $values) }}
     @endif
     @if ($type === AlertType::News && ! empty($data['url']))
-        <a href="{{ $data['url'] }}" target="_blank" rel="noopener noreferrer" class="text-muted underline hover:text-white">{{ __('alerts.read_article') }}</a>
+        <a href="{{ $data['url'] }}" target="_blank" rel="noopener noreferrer" class="text-muted underline hover:text-primary">{{ __('alerts.read_article') }}</a>
     @endif
 </span>

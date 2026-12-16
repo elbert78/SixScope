@@ -2,6 +2,14 @@
 
 return [
     'title' => 'Compare stocks',
+    'heading' => 'Compare',
+    'subtitle' => 'Put up to :max IDX stocks side by side: price performance, valuation and fundamentals.',
+    'selection_hint' => 'Pick two to five stocks. The order sets each stock\'s colour in the chart.',
+    'count_label' => ':count of :max stocks selected',
+    'open_slot' => 'Open slot',
+    'empty_title' => 'Nothing to compare yet',
+    'empty_body' => 'Once two or more stocks are selected, an indexed performance chart and a ratio matrix appear here.',
+    'matrix_hint' => 'Latest price, change and every ratio, grouped by category.',
     'ignored' => '{1} Ignored unknown symbol: :symbols.|[2,*] Ignored unknown symbols: :symbols.',
     'overflow' => '{1} You can compare at most :max stocks; the extra symbol was ignored.|[2,*] You can compare at most :max stocks; the extra :count symbols were ignored.',
     'selected' => 'Selected stocks',
@@ -19,6 +27,7 @@ return [
         'sector' => 'Sector',
     ],
     'best_note' => 'Highlighted cells mark the best value in a row: the lowest P/E, PBV, P/S, EV/EBITDA and DER (positive values only) and the highest of the other ratios. Missing values and ties are not highlighted.',
+    'best_sr' => 'Best in row:',
     'performance' => 'Performance',
     'no_history' => 'Historical price data is not available for the selected stocks.',
     'return_note' => 'Indexed performance (100 = first close in range)',
