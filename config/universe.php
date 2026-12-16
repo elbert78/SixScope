@@ -2,10 +2,10 @@
 
 /*
  * LQ45 membership (a Screener filter and a badge; it does not define the Universe).
- * The Universe itself comes from universe:sync (fzn0x/idx universe.csv) plus Admin-added tickers.
+ * The Universe itself comes from the TradingView scanner snapshot plus Admin-added tickers.
  * REVISE THE LQ45 LIST BY HAND AFTER EACH REVIEW (IDX publishes the new list in Jan/Aug).
- * Tickers are IDX codes without the ".JK" suffix. universe:sync copies membership to stocks.is_lq45.
- * 'sector' is only a starting value; Yahoo provides sector and industry later.
+ * Tickers are IDX codes without the ".JK" suffix. The snapshot refresh copies membership to stocks.is_lq45.
+ * 'sector' is only a starting value; TradingView provides the real sector and industry.
  */
 
 return [
@@ -58,13 +58,15 @@ return [
         'WIFI' => ['name' => 'Solusi Sinergi Digital Tbk', 'sector' => 'Communication Services'],
     ],
 
-    // The source file should hold at least this many issuers, or universe:sync refuses to run
-    // (a truncated file would otherwise mark most of the Universe Inactive).
-    'minimum_rows' => 100,
-
     'indices' => [
         '^JKSE' => 'IHSG (Jakarta Composite)',
         '^JKLQ45' => 'LQ45',
+    ],
+
+    // The TradingView symbol that feeds each index above.
+    'index_symbols' => [
+        '^JKSE' => 'IDX:COMPOSITE',
+        '^JKLQ45' => 'IDX:LQ45',
     ],
 
 ];

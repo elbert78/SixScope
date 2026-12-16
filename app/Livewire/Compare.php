@@ -4,6 +4,7 @@ namespace App\Livewire;
 
 use App\Models\Stock;
 use App\Models\StockPrice;
+use App\Services\MarketData\PriceHistoryService;
 use App\Support\ChartPalette;
 use App\Support\PriceRange;
 use App\Support\RatioCatalog;
@@ -107,6 +108,8 @@ class Compare extends Component
      */
     protected function chartData(Collection $stocks): array
     {
+        app(PriceHistoryService::class)->ensureMany($stocks);
+
         $bounds = StockPrice::whereIn('stock_id', $stocks->pluck('id'))
             ->selectRaw('stock_id, MIN(date) as oldest, MAX(date) as latest')
             ->groupBy('stock_id')

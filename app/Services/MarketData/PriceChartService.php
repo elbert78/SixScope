@@ -8,10 +8,11 @@ use App\Support\ChartPalette;
 use App\Support\PriceRange;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
-use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
- * Builds the data of the Price Chart (CHART-1..4) from stored Intraday Points and daily closes. It never calls a provider (DATA-10).
+ * Builds the data of the Price Chart (CHART-1..4). 1D and 1W come from Yahoo 5-minute bars (PriceHistoryService, cached for a
+ * couple of minutes); longer ranges read the stored daily bars after PriceHistoryService has topped them up. A failed Yahoo call
+ * leaves whatever is stored or cached: the chart shows it, or the usual empty state when there is nothing.
  *
  * @phpstan-type ChartData array{availability: array<string, bool>, active: ?string, hasData: bool, change: ?float, asOf: ?CarbonInterface, previousClose: ?float, payload: array<string, mixed>}
  */
@@ -26,7 +27,10 @@ class PriceChartService
     /** Trading Days covered by the 1W range. */
     private const WEEK_TRADING_DAYS = 5;
 
-    public function __construct(private readonly TradingCalendar $calendar) {}
+    public function __construct(
+        private readonly TradingCalendar $calendar,
+        private readonly PriceHistoryService $history,
+    ) {}
 
     public static function isValid(?string $range): bool
     {
@@ -48,23 +52,38 @@ class PriceChartService
     {
         $label = $subject instanceof Stock ? $subject->ticker : $subject->name;
 
-        $latestPoint = $subject->intradayPoints()->max('as_of');
-        $latestDay = $latestPoint === null ? null : $this->jakarta($latestPoint)->startOfDay();
+        $points = $this->history->intraday($subject)?->points ?? [];
+        $latestDay = $points === [] ? null : $this->jakarta(CarbonImmutable::createFromTimestamp(array_key_last($points)))->startOfDay();
         $dayStart = $latestDay;
         $dayEnd = $latestDay?->addDay();
         $weekStart = $latestDay === null ? null : $this->weekStart($latestDay);
 
         $hasDay = $latestDay !== null;
-        $hasWeek = $hasDay && $this->window($subject->intradayPoints(), $weekStart, $dayEnd)->count() >= 2;
+        $hasWeek = $hasDay && count($this->window($points, $weekStart, $dayEnd)) >= 2;
 
-        $bounds = $subject->prices()->selectRaw('MIN(date) as oldest, MAX(date) as latest')->first();
-        $hasDaily = $bounds?->latest !== null;
-        $oldest = $hasDaily ? CarbonImmutable::parse($bounds->oldest) : null;
-        $latest = $hasDaily ? CarbonImmutable::parse($bounds->latest) : null;
+        $bounds = $this->bounds($subject);
 
-        $daily = PriceRange::availability($oldest, $latest);
-        $availability = ['1D' => $hasDay, '1W' => $hasWeek] + $daily;
-        $active = $this->resolve($requested, $availability, $daily);
+        if ($bounds->latest === null && $this->history->ensureDaily($subject)) {
+            $bounds = $this->bounds($subject);
+        }
+
+        $resolve = function () use (&$bounds, $hasDay, $hasWeek, $requested): array {
+            $oldest = $bounds->latest === null ? null : CarbonImmutable::parse($bounds->oldest);
+            $latest = $bounds->latest === null ? null : CarbonImmutable::parse($bounds->latest);
+            $daily = PriceRange::availability($oldest, $latest);
+            $availability = ['1D' => $hasDay, '1W' => $hasWeek] + $daily;
+
+            return [$availability, $this->resolve($requested, $availability, $daily), $latest];
+        };
+
+        [$availability, $active, $latest] = $resolve();
+
+        if (! in_array($active, ['1D', '1W'], true) && $this->history->ensureDaily($subject)) {
+            $bounds = $this->bounds($subject);
+            [$availability, $active, $latest] = $resolve();
+        }
+
+        $hasDaily = $latest !== null;
 
         $labels = [];
         $values = [];
@@ -74,19 +93,20 @@ class PriceChartService
         $change = null;
 
         if ($active === '1D' || $active === '1W') {
-            $points = $this->window($subject->intradayPoints(), $active === '1D' ? $dayStart : $weekStart, $dayEnd)
-                ->orderBy('as_of')->get(['price', 'as_of']);
+            $shown = $this->window($points, $active === '1D' ? $dayStart : $weekStart, $dayEnd);
 
-            $labels = $points->map(fn ($point) => $this->jakarta($point->as_of)->format('Y-m-d\TH:i:sP'))->all();
-            $values = $points->pluck('price')->all();
-            $asOf = $points->last()?->as_of;
+            $labels = array_map(fn (int $timestamp): string => $this->jakarta(CarbonImmutable::createFromTimestamp($timestamp))->format('Y-m-d\TH:i:sP'), array_keys($shown));
+            $values = array_values($shown);
+            $lastTimestamp = array_key_last($shown);
+            $asOf = $lastTimestamp === null ? null : CarbonImmutable::createFromTimestamp($lastTimestamp);
 
             if ($active === '1D') {
-                $previousClose = $this->previousClose($subject, $dayStart);
+                $previousClose = $this->previousClose($subject, $dayStart, $points);
             }
 
-            $base = $previousClose ?? $points->first()?->price;
-            $change = $this->change($base, $points->last()?->price, $active === '1D' || $points->count() >= 2);
+            $last = $values === [] ? null : end($values);
+            $base = $previousClose ?? ($values[0] ?? null);
+            $change = $this->change($base, $last, $active === '1D' || count($values) >= 2);
         } elseif ($hasDaily) {
             $query = $subject->prices()->orderBy('date');
 
@@ -217,7 +237,7 @@ class PriceChartService
     }
 
     /**
-     * The first Intraday Point day of the 1W window: the 5th Trading Day up to and including $latestDay.
+     * The first day of the 1W window: the 5th Trading Day up to and including $latestDay.
      */
     private function weekStart(CarbonImmutable $latestDay): CarbonImmutable
     {
@@ -228,20 +248,31 @@ class PriceChartService
     }
 
     /**
-     * @param  HasMany<*, *>  $relation
-     * @return HasMany<*, *>
+     * The intraday prices from $from (inclusive) to $until (exclusive).
+     *
+     * @param  array<int, float>  $points  unix timestamp => price
+     * @return array<int, float>
      */
-    private function window(HasMany $relation, CarbonImmutable $from, CarbonImmutable $until): HasMany
+    private function window(array $points, CarbonImmutable $from, CarbonImmutable $until): array
     {
-        return $relation
-            ->where('as_of', '>=', $from->setTimezone(config('app.timezone')))
-            ->where('as_of', '<', $until->setTimezone(config('app.timezone')));
+        return array_filter($points, fn (float $price, int $timestamp): bool => $timestamp >= $from->getTimestamp() && $timestamp < $until->getTimestamp(), ARRAY_FILTER_USE_BOTH);
     }
 
     /**
-     * The close before the shown day: today's stored Quote value when the day is the Quote's own day, else the previous daily close.
+     * @return object{oldest: ?string, latest: ?string}
      */
-    private function previousClose(Stock|MarketIndex $subject, CarbonImmutable $day): ?float
+    private function bounds(Stock|MarketIndex $subject): object
+    {
+        return $subject->prices()->selectRaw('MIN(date) as oldest, MAX(date) as latest')->first();
+    }
+
+    /**
+     * The close before the shown day: the stored Quote value when the day is the Quote's own day, else the previous daily close,
+     * else the last intraday price before the day.
+     *
+     * @param  array<int, float>  $points  unix timestamp => price
+     */
+    private function previousClose(Stock|MarketIndex $subject, CarbonImmutable $day, array $points): ?float
     {
         $quoteDay = $subject->as_of === null ? null : $this->jakarta($subject->as_of)->startOfDay();
 
@@ -251,7 +282,13 @@ class PriceChartService
 
         $close = $subject->prices()->where('date', '<', $day->toDateString())->orderByDesc('date')->value('close');
 
-        return $close === null ? null : (float) $close;
+        if ($close !== null) {
+            return (float) $close;
+        }
+
+        $before = array_filter($points, fn (float $price, int $timestamp): bool => $timestamp < $day->getTimestamp(), ARRAY_FILTER_USE_BOTH);
+
+        return $before === [] ? null : (float) end($before);
     }
 
     private function change(?float $from, ?float $to, bool $enough): ?float

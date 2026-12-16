@@ -5,6 +5,8 @@ namespace App\Livewire;
 use App\Enums\CorporateEventType;
 use App\Models\CorporateEvent;
 use App\Models\Stock;
+use App\Services\MarketData\PriceHistoryService;
+use App\Services\MarketData\StockFundamentalsService;
 use App\Services\MarketData\TradingCalendar;
 use App\Services\News\NewsQuery;
 use App\Services\Valuation\ValuationService;
@@ -48,6 +50,18 @@ class StockShow extends Component
 
     #[Url(as: 'tab', except: 'overview')]
     public string $tab = 'overview';
+
+    /**
+     * Tops up the stock's Yahoo data when the page opens: daily bars missing since the last Trading Day and fundamentals
+     * older than 24 hours. A Yahoo failure keeps what is stored.
+     */
+    public function mount(Stock $stock, StockFundamentalsService $fundamentals, PriceHistoryService $history): void
+    {
+        $this->stock = $stock;
+
+        $history->ensureDaily($stock);
+        $fundamentals->ensureFresh($stock);
+    }
 
     public function setTab(string $tab): void
     {

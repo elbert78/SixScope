@@ -18,6 +18,7 @@ class GithubCsvClient
         $response = $this->resilient->send(
             fn () => Http::timeout((int) config('stockdata.sources.timeout', 15))->get($url),
             'GitHub',
+            backoffSeconds: [],
         );
 
         return Csv::rows($response->body());

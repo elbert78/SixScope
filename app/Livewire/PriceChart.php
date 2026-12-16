@@ -9,7 +9,7 @@ use Livewire\Attributes\Locked;
 use Livewire\Component;
 
 /**
- * The SixScope Price Chart (CHART-1..4) of one Stock or index, drawn from stored data only.
+ * The SixScope Price Chart (CHART-1..4) of one Stock or index, drawn from Yahoo on request (cached) and the stored daily bars.
  */
 class PriceChart extends Component
 {

@@ -2,13 +2,11 @@
 
 namespace Tests\Feature;
 
-use App\Enums\SyncJob;
-use App\Enums\SyncStatus;
-use App\Models\SyncRun;
 use App\Models\TradingDay;
 use App\Services\MarketData\TradingCalendar;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Tests\Support\FakesMarketData;
 use Tests\TestCase;
@@ -32,43 +30,76 @@ class TradingCalendarTest extends TestCase
         return CarbonImmutable::parse($datetime, 'Asia/Jakarta');
     }
 
-    public function test_data_9_calendar_sync_loads_holidays_and_skips_malformed_rows(): void
+    public function test_data_9_holidays_load_on_request_and_malformed_rows_are_skipped(): void
     {
+        config(['stockdata.live_refresh' => true]);
         $this->fakeGithub();
 
-        $this->artisan('calendar:sync')->assertSuccessful();
+        $this->calendar->isTradingDay($this->wib('2026-12-15'));
 
         $this->assertSame(3, TradingDay::count());
         $christmas = TradingDay::where('date', '2026-12-25')->firstOrFail();
         $this->assertFalse($christmas->is_trading_day);
         $this->assertSame('Christmas Day', $christmas->reason);
-
-        $run = SyncRun::firstOrFail();
-        $this->assertSame(SyncJob::Calendar, $run->job);
-        $this->assertSame(SyncStatus::Succeeded, $run->status);
-        $this->assertSame(3, $run->rows_changed);
-
-        $this->artisan('calendar:sync')->assertSuccessful();
-        $this->assertSame(3, TradingDay::count());
-        $this->assertSame(0, SyncRun::latest('id')->first()->rows_changed);
+        $this->assertSame(1, $this->requestCount('holidays.csv'));
     }
 
-    public function test_data_9_a_failed_download_is_recorded_and_keeps_existing_holidays(): void
+    public function test_data_9_holidays_are_not_fetched_again_for_a_week(): void
     {
+        config(['stockdata.live_refresh' => true]);
+        $this->fakeGithub();
+
+        $this->calendar->isTradingDay($this->wib('2026-12-15'));
+        app(TradingCalendar::class)->isTradingDay($this->wib('2026-12-15'));
+        $this->calendar->previousTradingDay($this->wib('2026-12-15'));
+        $this->assertSame(1, $this->requestCount('holidays.csv'));
+
+        $this->travelTo(now()->addDays(6));
+        app(TradingCalendar::class)->isTradingDay($this->wib('2026-12-21'));
+        $this->assertSame(1, $this->requestCount('holidays.csv'));
+
+        $this->travelTo(now()->addDays(2));
+        app(TradingCalendar::class)->isTradingDay($this->wib('2026-12-21'));
+        $this->assertSame(2, $this->requestCount('holidays.csv'));
+        $this->assertSame(3, TradingDay::count(), 'existing rows are updated, not duplicated');
+    }
+
+    public function test_data_9_a_year_without_holidays_loads_at_once(): void
+    {
+        config(['stockdata.live_refresh' => true]);
+        $this->fakeGithub();
+        Cache::forever('trading-calendar:loaded-at', now()->getTimestamp());
+
+        $this->calendar->isTradingDay($this->wib('2026-12-15'));
+
+        $this->assertSame(1, $this->requestCount('holidays.csv'), 'loaded-at is recent but no holiday of this year is stored');
+    }
+
+    public function test_data_9_a_failed_download_keeps_existing_holidays_and_never_throws(): void
+    {
+        config(['stockdata.live_refresh' => true]);
         Http::fake(['raw.githubusercontent.com/*' => Http::response('', 429)]);
         TradingDay::factory()->create(['date' => '2026-12-25']);
 
-        $this->artisan('calendar:sync')->assertFailed();
+        $this->assertFalse($this->calendar->isTradingDay($this->wib('2026-12-25')));
+        app(TradingCalendar::class)->isTradingDay($this->wib('2026-12-25'));
 
         $this->assertSame(1, TradingDay::count());
-        $this->assertSame(SyncStatus::Failed, SyncRun::first()->status);
-        $this->assertSame([60.0, 300.0, 900.0], $this->sleeper->sleeps);
+        $this->assertSame([], $this->sleeper->sleeps);
+        $this->assertSame(1, $this->requestCount('holidays.csv'), 'a failure is not retried at once');
+    }
+
+    public function test_data_9_nothing_is_fetched_when_live_refresh_is_off(): void
+    {
+        $this->calendar->isTradingDay($this->wib('2026-12-15'));
+
+        Http::assertNothingSent();
     }
 
     public function test_data_9_weekends_and_holidays_are_not_trading_days(): void
     {
+        config(['stockdata.live_refresh' => true]);
         $this->fakeGithub();
-        $this->artisan('calendar:sync')->assertSuccessful();
 
         $this->assertTrue($this->calendar->isTradingDay($this->wib('2026-12-15')));  // Tuesday
         $this->assertTrue($this->calendar->isTradingDay($this->wib('2026-12-23')));  // Wednesday
@@ -127,8 +158,8 @@ class TradingCalendarTest extends TestCase
 
     public function test_data_9_previous_trading_day_skips_weekends_and_holidays(): void
     {
+        config(['stockdata.live_refresh' => true]);
         $this->fakeGithub();
-        $this->artisan('calendar:sync')->assertSuccessful();
 
         $this->assertSame('2026-12-14', $this->calendar->previousTradingDay($this->wib('2026-12-15'))->toDateString());
         $this->assertSame('2026-12-18', $this->calendar->previousTradingDay($this->wib('2026-12-21'))->toDateString());

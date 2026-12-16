@@ -7,6 +7,7 @@ use App\Models\RatioSnapshot;
 use App\Models\Stock;
 use App\Models\StockPrice;
 use App\Models\StockRatio;
+use App\Services\MarketData\PriceHistoryService;
 use App\Services\MarketData\TradingCalendar;
 use Carbon\CarbonImmutable;
 
@@ -38,7 +39,10 @@ class ValuationService
 
     private const SNAPSHOT_YEARS = 5;
 
-    public function __construct(private readonly TradingCalendar $calendar) {}
+    public function __construct(
+        private readonly TradingCalendar $calendar,
+        private readonly PriceHistoryService $history,
+    ) {}
 
     /**
      * The Peer Group of a stock: its industry when it has at least 5 active stocks, else its sector, else none.
@@ -197,6 +201,8 @@ class ValuationService
         if ($periods === []) {
             return [];
         }
+
+        $this->history->ensureDaily($stock);
 
         $closes = StockPrice::query()
             ->where('stock_id', $stock->id)->where('date', '>=', $from->toDateString())

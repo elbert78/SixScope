@@ -9,6 +9,51 @@
         <div class="alert-success" role="status">{{ $message }}</div>
     @endif
 
+    <x-card data-market-data>
+        <div class="flex flex-wrap items-start justify-between gap-4">
+            <div>
+                <h2 class="font-semibold">{{ __('admin.market_title') }}</h2>
+                <p class="mt-1 text-sm text-muted">{{ __('admin.market_hint', ['seconds' => config('stockdata.tradingview.ttl_seconds')]) }}</p>
+            </div>
+            <button type="button" wire:click="refreshMarketData" wire:loading.attr="disabled" class="btn-secondary !px-3 !py-1 !text-xs">{{ __('admin.market_refresh_now') }}</button>
+        </div>
+        <dl class="mt-4 grid gap-4 text-sm sm:grid-cols-3">
+            <div>
+                <dt class="text-muted">{{ __('admin.market_refreshed') }}</dt>
+                <dd data-market-refreshed>{{ $market['refreshed_at'] ? Format::asOf($market['refreshed_at']) : __('admin.sync_never') }}</dd>
+            </div>
+            <div>
+                <dt class="text-muted">{{ __('admin.market_rows') }}</dt>
+                <dd data-market-rows>{{ $market['refreshed_at'] ? Format::number((float) $market['rows']) : Format::NA }}</dd>
+            </div>
+            <div>
+                <dt class="text-muted">{{ __('admin.market_failed') }}</dt>
+                <dd>{{ $market['failed_at'] ? Format::asOf($market['failed_at']) : Format::NA }}</dd>
+            </div>
+        </dl>
+        @if (filled($market['error']))
+            <p class="mt-3 break-words text-sm text-negative" data-market-error>{{ __('admin.market_error') }}: {{ $market['error'] }}</p>
+        @endif
+    </x-card>
+
+    <x-card data-yahoo-status>
+        <h2 class="font-semibold">{{ __('admin.yahoo_title') }}</h2>
+        <p class="mt-1 text-sm text-muted">{{ __('admin.yahoo_hint') }}</p>
+        <dl class="mt-4 grid gap-4 text-sm sm:grid-cols-2">
+            <div>
+                <dt class="text-muted">{{ __('admin.yahoo_last_success') }}</dt>
+                <dd data-yahoo-success>{{ $yahoo['last_success_at'] ? Format::asOf($yahoo['last_success_at']) : __('admin.sync_never') }}</dd>
+            </div>
+            <div>
+                <dt class="text-muted">{{ __('admin.yahoo_last_error_at') }}</dt>
+                <dd data-yahoo-failed>{{ $yahoo['last_error_at'] ? Format::asOf($yahoo['last_error_at']) : Format::NA }}</dd>
+            </div>
+        </dl>
+        @if (filled($yahoo['last_error']))
+            <p class="mt-3 break-words text-sm text-negative" data-yahoo-error>{{ __('admin.yahoo_error') }}: {{ $yahoo['last_error'] }}</p>
+        @endif
+    </x-card>
+
     <x-card flush class="overflow-x-auto">
         <table class="w-full text-sm">
             <thead class="table-head">

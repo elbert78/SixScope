@@ -5,19 +5,32 @@ namespace Tests\Feature;
 use App\Livewire\PriceChart;
 use App\Livewire\StockShow;
 use App\Models\IndexPrice;
-use App\Models\IntradayPoint;
 use App\Models\MarketIndex;
 use App\Models\Stock;
 use App\Models\StockPrice;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
 use Livewire\Livewire;
+use Tests\Support\FakesMarketData;
 use Tests\TestCase;
 
 class PriceChartTest extends TestCase
 {
-    use RefreshDatabase;
+    use FakesMarketData, RefreshDatabase;
+
+    /** @var array<string, array<string, float>> Yahoo symbol => WIB time => price, answered as 5-minute bars */
+    private array $bars = [];
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        Http::preventStrayRequests();
+        config(['stockdata.live_refresh' => true, 'stockdata.yahoo.throttle_ms' => 0]);
+        $this->fakeYahooCharts();
+    }
 
     /** Tuesday 2026-12-15, 10:30 WIB: a Session is open. */
     private function duringSession(): void
@@ -38,18 +51,19 @@ class PriceChartTest extends TestCase
     }
 
     /**
+     * Makes Yahoo answer the 5-minute request of the subject with one bar per time.
+     *
      * @param  list<string>  $times  `Y-m-d H:i` in WIB
      */
     private function points(Stock|MarketIndex $subject, array $times, float $start = 9000): void
     {
+        $symbol = $subject instanceof Stock ? $subject->ticker.'.JK' : $subject->symbol;
+
         foreach ($times as $i => $time) {
-            IntradayPoint::create([
-                $subject instanceof Stock ? 'stock_id' : 'market_index_id' => $subject->id,
-                'price' => $start + $i * 10,
-                'volume' => 1000 * ($i + 1),
-                'as_of' => $this->wib($time),
-            ]);
+            $this->bars[$symbol][$time] = $start + $i * 10;
         }
+
+        $this->fakeYahooCharts($this->bars);
     }
 
     private function dailyCloses(Stock $stock, int $days, string $end = '2026-12-14'): void
@@ -98,7 +112,7 @@ class PriceChartTest extends TestCase
     }
 
     /** CHART-2 */
-    public function test_chart_2_one_day_draws_todays_intraday_points_only(): void
+    public function test_chart_2_one_day_draws_todays_intraday_bars_only(): void
     {
         $this->duringSession();
         $stock = Stock::factory()->create();
@@ -116,7 +130,7 @@ class PriceChartTest extends TestCase
     }
 
     /** CHART-2 */
-    public function test_chart_2_one_day_falls_back_to_the_latest_trading_day_that_has_points(): void
+    public function test_chart_2_one_day_falls_back_to_the_latest_trading_day_that_has_bars(): void
     {
         // Wednesday morning before the open: today has no points, Tuesday does.
         $this->travelTo(CarbonImmutable::parse('2026-12-16 08:00:00', 'Asia/Jakarta'));
@@ -130,7 +144,7 @@ class PriceChartTest extends TestCase
     }
 
     /** CHART-2 */
-    public function test_chart_2_one_week_covers_the_last_five_trading_days_of_intraday_points(): void
+    public function test_chart_2_one_week_covers_the_last_five_trading_days_of_intraday_bars(): void
     {
         $this->afterSession();
         $stock = Stock::factory()->create();
@@ -167,7 +181,7 @@ class PriceChartTest extends TestCase
     }
 
     /** CHART-2 */
-    public function test_chart_2_index_charts_use_index_prices_and_index_points(): void
+    public function test_chart_2_index_charts_use_index_prices_and_index_bars(): void
     {
         $this->duringSession();
         $index = MarketIndex::factory()->create(['symbol' => '^JKSE', 'name' => 'IHSG', 'value' => 7000, 'previous_close' => 6900]);
@@ -248,7 +262,7 @@ class PriceChartTest extends TestCase
     {
         $this->afterSession();
         $stock = Stock::factory()->create();
-        $this->dailyCloses($stock, 120); // about four months, no Intraday Points
+        $this->dailyCloses($stock, 120); // about four months, no intraday bars
 
         $chart = $this->chart($stock);
 
@@ -260,7 +274,7 @@ class PriceChartTest extends TestCase
     }
 
     /** CHART-4 */
-    public function test_chart_4_one_week_needs_at_least_two_points(): void
+    public function test_chart_4_one_week_needs_at_least_two_bars(): void
     {
         $this->duringSession();
         $stock = Stock::factory()->create();
@@ -283,7 +297,7 @@ class PriceChartTest extends TestCase
     }
 
     /** CHART-1 */
-    public function test_chart_1_a_session_default_without_points_falls_back_to_daily_data(): void
+    public function test_chart_1_a_session_default_without_bars_falls_back_to_daily_data(): void
     {
         $this->duringSession();
         $stock = Stock::factory()->create();

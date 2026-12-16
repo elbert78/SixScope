@@ -3,7 +3,7 @@
 namespace App\Services\StockData;
 
 /**
- * Everything the fundamentals sync takes from a provider for one stock. A null value is Missing.
+ * Everything the on-request fundamentals fetch takes from a provider for one stock. A null value is Missing.
  *
  * `ratios` is keyed by stock_ratios column. Percentage Ratios are percent values (21.0), DER is a plain ratio.
  * `statements` entries use the financial_statements vocabulary (statement income|balance|cashflow, period quarterly|annual).

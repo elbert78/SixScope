@@ -4,7 +4,6 @@ namespace Tests\Feature;
 
 use App\Livewire\Home;
 use App\Livewire\PriceChart;
-use App\Models\IntradayPoint;
 use App\Models\MarketIndex;
 use App\Models\NewsItem;
 use App\Models\Portfolio;
@@ -264,7 +263,6 @@ class HomeTest extends TestCase
     {
         $this->travelTo(CarbonImmutable::parse('2026-12-15 10:30:00', 'Asia/Jakarta'));
         $index = MarketIndex::factory()->create(['symbol' => '^JKSE', 'value' => 7000, 'previous_close' => 6900]);
-        IntradayPoint::create(['market_index_id' => $index->id, 'price' => 6950, 'volume' => 1, 'as_of' => CarbonImmutable::parse('2026-12-15 09:00', 'Asia/Jakarta')->utc()]);
 
         Livewire::test(PriceChart::class, ['subject' => $index])->assertSet('range', '1D');
     }

@@ -8,6 +8,7 @@ use App\Models\CorporateEvent;
 use App\Models\Portfolio;
 use App\Models\PortfolioDividend;
 use App\Models\Transaction;
+use App\Models\User;
 use App\Services\MarketData\TradingCalendar;
 use App\Support\Decimal;
 use Illuminate\Support\Collection;
@@ -26,7 +27,6 @@ class ExpectedDividendService
 
     /**
      * Creates the missing rows for every Portfolio and stock with Transactions. Existing rows (Expected, Edited or deleted) are left alone.
-     * Run at the end of prices:sync-daily.
      *
      * @return int rows created
      */
@@ -42,6 +42,41 @@ class ExpectedDividendService
                 foreach ($pairs as $pair) {
                     $created += $this->reconcile($portfolio, $pair->stock_id, refreshExpected: false);
                 }
+            });
+
+        return $created;
+    }
+
+    /**
+     * syncAll() for one user's Portfolios: a dividend whose ex-date has passed since the page was last opened gets its rows.
+     *
+     * @return int rows created
+     */
+    public function syncForUser(User $user): int
+    {
+        $created = 0;
+
+        foreach ($user->portfolios()->get() as $portfolio) {
+            foreach ($portfolio->transactions()->distinct()->pluck('stock_id') as $stockId) {
+                $created += $this->reconcile($portfolio, $stockId, refreshExpected: false);
+            }
+        }
+
+        return $created;
+    }
+
+    /**
+     * syncAll() for the Portfolios that hold one stock: called after new dividend events were stored for it.
+     *
+     * @return int rows created
+     */
+    public function syncStock(int $stockId): int
+    {
+        $created = 0;
+
+        Portfolio::query()->whereHas('transactions', fn ($query) => $query->where('stock_id', $stockId))->get()
+            ->each(function (Portfolio $portfolio) use ($stockId, &$created): void {
+                $created += $this->reconcile($portfolio, $stockId, refreshExpected: false);
             });
 
         return $created;

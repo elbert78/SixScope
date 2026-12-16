@@ -3,7 +3,7 @@
 namespace App\Livewire\Admin;
 
 use App\Models\Stock;
-use App\Services\MarketData\UniverseSyncService;
+use App\Services\MarketData\MarketSnapshotService;
 use App\Services\StockData\StockDataUnavailableException;
 use App\Services\StockData\UnknownTickerException;
 use Illuminate\Support\Facades\Auth;
@@ -11,7 +11,7 @@ use Livewire\Component;
 use Livewire\WithPagination;
 
 /**
- * Admin Universe page (ADM-2): add a ticker Yahoo knows (DATA-3) and see Admin-added and Inactive stocks.
+ * Admin Universe page (ADM-2): add a ticker TradingView knows (DATA-3) and see Admin-added and Inactive stocks.
  */
 class Universe extends Component
 {
@@ -25,7 +25,7 @@ class Universe extends Component
 
     public ?string $error = null;
 
-    public function add(UniverseSyncService $universe): void
+    public function add(MarketSnapshotService $universe): void
     {
         $this->message = null;
         $this->error = null;

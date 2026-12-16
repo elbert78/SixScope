@@ -5,6 +5,7 @@ namespace App\Services\StockData\Yahoo;
 use App\Services\StockData\ResilientRequest;
 use App\Services\StockData\StockDataUnavailableException;
 use App\Support\Sleeper;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Cache;
@@ -12,13 +13,14 @@ use Illuminate\Support\Facades\Http;
 
 /**
  * The one shared HTTP client for Yahoo Finance (SRC-1): generic browser User-Agent, the cookie and crumb flow,
- * at least YAHOO_THROTTLE_MS between requests, a 15 s timeout, and backoff on HTTP 429 and 5xx.
+ * a short pause between requests and short timeouts. It is called inside web requests, so it never sleeps through a
+ * backoff: a failure (HTTP 429, 5xx, no network) throws at once and puts the client in a short cooldown during which
+ * every call fails immediately, so a blocked network costs one timeout, not one per call. The last success and the
+ * last error are remembered for the Admin sync page.
  * IDX symbols are TICKER.JK; indices keep their ^SYMBOL.
  */
 class YahooClient
 {
-    public const QUOTE_URL = 'https://query1.finance.yahoo.com/v7/finance/quote';
-
     public const CHART_URL = 'https://query1.finance.yahoo.com/v8/finance/chart/';
 
     private const COOKIE_URL = 'https://fc.yahoo.com';
@@ -26,6 +28,14 @@ class YahooClient
     private const CRUMB_URL = 'https://query1.finance.yahoo.com/v1/test/getcrumb';
 
     private const SESSION_CACHE_KEY = 'stockdata.yahoo.session';
+
+    private const COOLDOWN_KEY = 'stockdata.yahoo.cooldown';
+
+    private const LAST_SUCCESS_KEY = 'stockdata.yahoo.last-success';
+
+    private const LAST_ERROR_KEY = 'stockdata.yahoo.last-error';
+
+    private const LAST_ERROR_AT_KEY = 'stockdata.yahoo.last-error-at';
 
     private ?float $lastRequestAt = null;
 
@@ -59,6 +69,50 @@ class YahooClient
      * @throws StockDataUnavailableException
      */
     public function get(string $url, array $query = [], bool $withCrumb = false, array $allowStatuses = []): Response
+    {
+        if (Cache::has(self::COOLDOWN_KEY)) {
+            throw new StockDataUnavailableException('Yahoo Finance is in cooldown after a recent failure: '.Cache::get(self::LAST_ERROR_KEY, 'unknown error'));
+        }
+
+        try {
+            $response = $this->attempt($url, $query, $withCrumb, $allowStatuses);
+        } catch (StockDataUnavailableException $e) {
+            Cache::forever(self::LAST_ERROR_KEY, $e->getMessage());
+            Cache::forever(self::LAST_ERROR_AT_KEY, now()->getTimestamp());
+            Cache::put(self::COOLDOWN_KEY, true, (int) config('stockdata.yahoo.cooldown_seconds', 60));
+
+            throw $e;
+        }
+
+        Cache::forever(self::LAST_SUCCESS_KEY, now()->getTimestamp());
+
+        return $response;
+    }
+
+    /**
+     * What the Admin sync page shows about Yahoo.
+     *
+     * @return array{last_success_at: CarbonImmutable|null, last_error_at: CarbonImmutable|null, last_error: string|null}
+     */
+    public function status(): array
+    {
+        $success = Cache::get(self::LAST_SUCCESS_KEY);
+        $failedAt = Cache::get(self::LAST_ERROR_AT_KEY);
+
+        return [
+            'last_success_at' => $success === null ? null : CarbonImmutable::createFromTimestamp((int) $success),
+            'last_error_at' => $failedAt === null ? null : CarbonImmutable::createFromTimestamp((int) $failedAt),
+            'last_error' => Cache::get(self::LAST_ERROR_KEY),
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $query
+     * @param  list<int>  $allowStatuses
+     *
+     * @throws StockDataUnavailableException
+     */
+    private function attempt(string $url, array $query, bool $withCrumb, array $allowStatuses): Response
     {
         for ($attempt = 0; $attempt < 2; $attempt++) {
             $session = $withCrumb ? $this->session() : null;
@@ -100,7 +154,7 @@ class YahooClient
             }
 
             return $request->get($url, $query);
-        }, 'Yahoo Finance', $allowStatuses);
+        }, 'Yahoo Finance', $allowStatuses, backoffSeconds: (array) config('stockdata.yahoo.backoff_seconds', []));
     }
 
     /**
@@ -137,7 +191,8 @@ class YahooClient
     private function request(): PendingRequest
     {
         return Http::withUserAgent((string) config('stockdata.yahoo.user_agent'))
-            ->timeout((int) config('stockdata.yahoo.timeout', 15));
+            ->connectTimeout((int) config('stockdata.yahoo.connect_timeout', 3))
+            ->timeout((int) config('stockdata.yahoo.timeout', 8));
     }
 
     private function throttle(): void

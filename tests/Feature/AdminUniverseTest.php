@@ -5,7 +5,7 @@ namespace Tests\Feature;
 use App\Livewire\Admin\Universe;
 use App\Models\Stock;
 use App\Models\User;
-use App\Services\MarketData\UniverseSyncService;
+use App\Services\MarketData\MarketSnapshotService;
 use App\Services\StockData\StockDataUnavailableException;
 use App\Services\StockData\UnknownTickerException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -33,9 +33,9 @@ class AdminUniverseTest extends TestCase
     }
 
     /** ADM-2 */
-    public function test_adm_2_an_admin_adds_a_ticker_that_yahoo_knows(): void
+    public function test_adm_2_an_admin_adds_a_ticker_that_tradingview_knows(): void
     {
-        $this->fakeYahoo();
+        $this->fakeTradingView([$this->scannerRow('BBRI', ['close' => 4000])]);
         $admin = User::factory()->admin()->create();
 
         Livewire::actingAs($admin)->test(Universe::class)
@@ -54,13 +54,13 @@ class AdminUniverseTest extends TestCase
     /** ADM-2 */
     public function test_adm_2_an_unknown_ticker_shows_a_validation_error_and_adds_nothing(): void
     {
-        $this->fakeYahoo();
+        $this->fakeTradingView([$this->scannerRow('BBRI')]);
 
         Livewire::actingAs(User::factory()->admin()->create())->test(Universe::class)
             ->set('ticker', 'NOPE')
             ->call('add')
             ->assertHasErrors(['ticker'])
-            ->assertSee('Yahoo does not know NOPE, so it was not added.')
+            ->assertSee('TradingView does not know NOPE, so it was not added.')
             ->assertSet('ticker', 'NOPE');
 
         $this->assertSame(0, Stock::count());
@@ -69,7 +69,7 @@ class AdminUniverseTest extends TestCase
     /** ADM-2 */
     public function test_adm_2_a_provider_failure_shows_a_distinct_try_later_error(): void
     {
-        $this->fakeYahooFailing(429);
+        $this->fakeTradingViewFailing(503);
 
         Livewire::actingAs(User::factory()->admin()->create())->test(Universe::class)
             ->set('ticker', 'BBCA')
@@ -82,7 +82,7 @@ class AdminUniverseTest extends TestCase
     /** ADM-2 */
     public function test_adm_2_the_two_failures_map_from_the_service_exceptions(): void
     {
-        $this->mock(UniverseSyncService::class, function (MockInterface $mock): void {
+        $this->mock(MarketSnapshotService::class, function (MockInterface $mock): void {
             $mock->shouldReceive('addTicker')->once()->andThrow(new UnknownTickerException('x'));
             $mock->shouldReceive('addTicker')->once()->andThrow(new StockDataUnavailableException('x'));
         });

@@ -18,27 +18,23 @@ class SyncStatusServiceTest extends TestCase
 
     public function test_data_12_last_runs_returns_the_latest_run_of_every_job(): void
     {
-        SyncRun::factory()->create(['job' => SyncJob::Quotes, 'started_at' => now()->subHours(2), 'rows_changed' => 1]);
-        $latest = SyncRun::factory()->failed()->create(['job' => SyncJob::Quotes, 'started_at' => now()->subHour()]);
-        SyncRun::factory()->create(['job' => SyncJob::Universe, 'started_at' => now()->subDay()]);
+        SyncRun::factory()->create(['job' => SyncJob::News, 'started_at' => now()->subHours(2), 'rows_changed' => 1]);
+        $latest = SyncRun::factory()->failed()->create(['job' => SyncJob::News, 'started_at' => now()->subHour()]);
 
         $runs = app(SyncStatusService::class)->lastRuns();
 
         $this->assertSame(array_map(fn (SyncJob $job) => $job->value, SyncJob::cases()), array_keys($runs));
-        $this->assertTrue($runs['quotes:sync']->is($latest));
-        $this->assertSame(SyncStatus::Failed, $runs['quotes:sync']->status);
-        $this->assertNotNull($runs['universe:sync']);
-        $this->assertNull($runs['calendar:sync']);
-        $this->assertNull($runs['prices:sync-daily']);
+        $this->assertTrue($runs['news:sync']->is($latest));
+        $this->assertSame(SyncStatus::Failed, $runs['news:sync']->status);
     }
 
     public function test_data_12_the_recorder_writes_one_row_per_run_with_the_result(): void
     {
         $recorder = app(SyncRunRecorder::class);
 
-        $ok = $recorder->run(SyncJob::Calendar, fn (SyncRun $run) => $run->increment('rows_changed', 4));
-        $failed = $recorder->run(SyncJob::Calendar, fn () => throw new StockDataUnavailableException('boom'));
-        $skipped = $recorder->skipped(SyncJob::Calendar, 'Not a Trading Day.');
+        $ok = $recorder->run(SyncJob::News, fn (SyncRun $run) => $run->increment('rows_changed', 4));
+        $failed = $recorder->run(SyncJob::News, fn () => throw new StockDataUnavailableException('boom'));
+        $skipped = $recorder->skipped(SyncJob::News, 'Not a Trading Day.');
 
         $this->assertSame(3, SyncRun::count());
         $this->assertSame([SyncStatus::Succeeded, 4, null], [$ok->status, $ok->rows_changed, $ok->error]);
@@ -50,7 +46,7 @@ class SyncStatusServiceTest extends TestCase
     public function test_data_12_an_unexpected_exception_is_recorded_and_rethrown(): void
     {
         try {
-            app(SyncRunRecorder::class)->run(SyncJob::Quotes, fn () => throw new RuntimeException('bug'));
+            app(SyncRunRecorder::class)->run(SyncJob::News, fn () => throw new RuntimeException('bug'));
             $this->fail('Expected exception');
         } catch (RuntimeException) {
             $run = SyncRun::firstOrFail();
