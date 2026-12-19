@@ -8,6 +8,7 @@ use App\Models\Stock;
 use App\Models\StockPrice;
 use App\Models\Transaction;
 use App\Models\User;
+use App\Services\MarketData\PriceHistoryService;
 use App\Support\Decimal;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
@@ -27,6 +28,8 @@ use Illuminate\Support\Collection;
  */
 class PortfolioCalculator
 {
+    public function __construct(private readonly PriceHistoryService $history) {}
+
     /**
      * The fee of one Transaction: the user's override, else shares x price x the Portfolio's buy or sell rate, rounded to 2 decimals.
      */
@@ -218,6 +221,8 @@ class PortfolioCalculator
         $stockIds = collect($transactions)->pluck('stock_id')->unique()->values()->all();
         $fromDate = $from->toDateString();
         $toDate = $to->toDateString();
+
+        $this->history->ensureMany(Stock::query()->whereIn('id', $stockIds)->get());
 
         $bars = StockPrice::query()->whereIn('stock_id', $stockIds)->whereDate('date', '<=', $toDate)
             ->orderBy('date')->get(['stock_id', 'date', 'close'])

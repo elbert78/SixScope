@@ -2,7 +2,6 @@
 
 namespace Tests\Feature;
 
-use App\Models\TradingDay;
 use Carbon\CarbonImmutable;
 use Illuminate\Console\Scheduling\Event;
 use Illuminate\Console\Scheduling\Schedule;
@@ -53,75 +52,25 @@ class SchedulerTest extends TestCase
         return $event->isDue($this->app) && $event->filtersPass($this->app);
     }
 
-    public function test_data_2_universe_and_calendar_sync_weekly_on_sunday_0600_wib(): void
+    public function test_only_the_news_sync_is_scheduled(): void
     {
-        foreach (['universe:sync', 'calendar:sync'] as $command) {
-            $event = $this->event($command);
-
-            $this->assertSame('Asia/Jakarta', $event->timezone);
-            $this->assertTrue($event->withoutOverlapping);
-            $this->assertTrue($this->isDueAt($command, '2026-12-20 06:00:00'), "{$command} due Sunday 06:00");
-            $this->assertFalse($this->isDueAt($command, '2026-12-20 07:00:00'));
-            $this->assertFalse($this->isDueAt($command, '2026-12-21 06:00:00'));
-        }
-    }
-
-    public function test_data_6_quotes_sync_every_15_minutes_from_0900_to_1615_wib_on_trading_days(): void
-    {
-        $this->assertTrue($this->event('quotes:sync')->withoutOverlapping);
-        $this->assertTrue($this->isDueAt('quotes:sync', '2026-12-15 09:00:00'));
-        $this->assertTrue($this->isDueAt('quotes:sync', '2026-12-15 12:15:00'));
-        $this->assertTrue($this->isDueAt('quotes:sync', '2026-12-15 16:15:00'));
-        $this->assertFalse($this->isDueAt('quotes:sync', '2026-12-15 08:45:00'));
-        $this->assertFalse($this->isDueAt('quotes:sync', '2026-12-15 16:30:00'));
-        $this->assertFalse($this->isDueAt('quotes:sync', '2026-12-15 09:10:00'));
-        $this->assertFalse($this->isDueAt('quotes:sync', '2026-12-19 10:00:00'), 'Saturday');
-    }
-
-    public function test_data_6_quotes_sync_is_skipped_on_a_holiday(): void
-    {
-        TradingDay::factory()->create(['date' => '2026-12-25']);
-
-        $this->assertTrue($this->isDueAt('quotes:sync', '2026-12-24 10:00:00'));
-        $this->assertFalse($this->isDueAt('quotes:sync', '2026-12-25 10:00:00'));
-
-        $event = $this->event('quotes:sync', '2026-12-25 10:00:00');
-        $this->assertTrue($event->isDue($this->app), 'time and weekday match');
-        $this->assertFalse($event->filtersPass($this->app), 'but the Trading Day filter rejects it');
-    }
-
-    public function test_data_7_daily_sync_runs_at_1630_wib_on_trading_days(): void
-    {
-        $this->assertTrue($this->event('prices:sync-daily')->withoutOverlapping);
-        $this->assertTrue($this->isDueAt('prices:sync-daily', '2026-12-15 16:30:00'));
-        $this->assertFalse($this->isDueAt('prices:sync-daily', '2026-12-15 16:31:00'));
-        $this->assertFalse($this->isDueAt('prices:sync-daily', '2026-12-19 16:30:00'), 'Saturday');
-
-        TradingDay::factory()->create(['date' => '2026-12-25']);
-        $this->assertFalse($this->isDueAt('prices:sync-daily', '2026-12-25 16:30:00'));
-    }
-
-    public function test_data_8_fundamentals_sync_runs_at_1900_wib_on_trading_days(): void
-    {
-        $event = $this->event('fundamentals:sync');
+        $event = $this->event('news:sync');
         $this->assertTrue($event->withoutOverlapping);
-        $this->assertSame('Asia/Jakarta', $event->timezone);
-        $this->assertTrue($this->isDueAt('fundamentals:sync', '2026-12-15 19:00:00'));
-        $this->assertFalse($this->isDueAt('fundamentals:sync', '2026-12-15 19:01:00'));
-        $this->assertFalse($this->isDueAt('fundamentals:sync', '2026-12-15 18:00:00'));
-        $this->assertFalse($this->isDueAt('fundamentals:sync', '2026-12-19 19:00:00'), 'Saturday');
 
-        TradingDay::factory()->create(['date' => '2026-12-25']);
-        $this->assertFalse($this->isDueAt('fundamentals:sync', '2026-12-25 19:00:00'));
-    }
-
-    public function test_data_13_the_old_stocks_sync_is_no_longer_scheduled_or_registered(): void
-    {
-        $this->event('quotes:sync');
         $commands = collect(app(Schedule::class)->events())->pluck('command')->implode("\n");
 
-        $this->assertStringNotContainsString('stocks:sync', $commands);
-        $this->assertArrayNotHasKey('stocks:sync', Artisan::all());
+        foreach (['quotes:sync', 'universe:sync', 'stocks:sync', 'calendar:sync', 'prices:sync-daily', 'fundamentals:sync'] as $removed) {
+            $this->assertStringNotContainsString($removed, $commands);
+            $this->assertArrayNotHasKey($removed, Artisan::all());
+        }
+
+        $this->assertCount(1, app(Schedule::class)->events());
+    }
+
+    public function test_news_sync_runs_every_fifteen_minutes(): void
+    {
+        $this->assertTrue($this->isDueAt('news:sync', '2026-12-15 10:15:00'));
+        $this->assertFalse($this->isDueAt('news:sync', '2026-12-15 10:16:00'));
     }
 
     public function test_data_14_composer_run_dev_also_runs_the_scheduler(): void

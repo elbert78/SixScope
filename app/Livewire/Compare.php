@@ -4,6 +4,7 @@ namespace App\Livewire;
 
 use App\Models\Stock;
 use App\Models\StockPrice;
+use App\Services\MarketData\PriceHistoryService;
 use App\Support\ChartPalette;
 use App\Support\PriceRange;
 use App\Support\RatioCatalog;
@@ -107,6 +108,8 @@ class Compare extends Component
      */
     protected function chartData(Collection $stocks): array
     {
+        app(PriceHistoryService::class)->ensureMany($stocks);
+
         $bounds = StockPrice::whereIn('stock_id', $stocks->pluck('id'))
             ->selectRaw('stock_id, MIN(date) as oldest, MAX(date) as latest')
             ->groupBy('stock_id')
@@ -125,7 +128,11 @@ class Compare extends Component
 
         $series = [];
 
-        foreach ($withHistory as $index => $stock) {
+        // Series colours follow the selection order, so a stock keeps its colour (and matches its chip) even when another lacks history.
+        $positions = $stocks->pluck('ticker')->flip();
+
+        foreach ($withHistory as $stock) {
+            $index = $positions[$stock->ticker];
             $query = $stock->prices()->orderBy('date');
 
             if ($active !== null) {
@@ -154,6 +161,9 @@ class Compare extends Component
             'withoutHistory' => $withoutHistory,
             'payload' => [
                 'mode' => 'index',
+                // Compare only offers daily-close ranges (1M-5Y); null means all stored history.
+                'granularity' => 'daily',
+                'range' => $active,
                 'labels' => $labels->all(),
                 'datasets' => array_map(fn ($s) => [
                     'label' => $s['label'],

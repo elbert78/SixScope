@@ -13,4 +13,14 @@ interface PriceHistoryProvider
      * @throws StockDataUnavailableException
      */
     public function daily(string $symbol, string $range): ?PriceHistory;
+
+    /**
+     * Intraday prices (5-minute bars, about 10 minutes delayed) of a stock ticker or an index symbol.
+     * Returns null when the provider has no data for the symbol.
+     *
+     * @param  string  $range  a provider range such as "1d" or "5d"
+     *
+     * @throws StockDataUnavailableException
+     */
+    public function intraday(string $symbol, string $range): ?IntradaySeries;
 }

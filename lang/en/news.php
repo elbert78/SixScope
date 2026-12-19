@@ -1,6 +1,11 @@
 <?php
 
 return [
+    'subtitle' => 'Headlines from Indonesian business feeds, tagged with the stocks they mention.',
+    'headline_count' => '{1} :count headline|[0,*] :count headlines',
+    'show_only' => 'Show only',
+    'empty_title' => 'No headlines yet',
+    'empty_filtered_title' => 'Nothing matches',
     'search' => 'Search headlines',
     'search_placeholder' => 'Search headlines',
     'source' => 'Source',

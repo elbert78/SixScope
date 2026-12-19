@@ -8,9 +8,13 @@ namespace App\Support;
  */
 final class ChartPalette
 {
-    /** @var list<string> */
-    public const SERIES = ['#6fe3c5', '#f5c451', '#a78bfa', '#f472b6', '#60a5fa'];
+    /**
+     * Accent, orange, purple, blue, pink (the `accent` and `chart-*` tokens).
+     *
+     * @var list<string>
+     */
+    public const SERIES = ['#2ee59d', '#ffa94d', '#bd96ff', '#78b7ff', '#f195cc'];
 
     /** Reference lines such as the previous close (the `muted` token). */
-    public const REFERENCE = '#9aa7bd';
+    public const REFERENCE = '#b5b5b9';
 }

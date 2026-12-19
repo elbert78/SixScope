@@ -3,7 +3,9 @@
 namespace App\Livewire;
 
 use App\Models\MarketIndex;
+use App\Models\Stock;
 use App\Services\Markets\MarketOverviewService;
+use App\Support\HeatmapColour;
 use App\Support\Treemap;
 use Illuminate\Support\Collection;
 use Livewire\Component;
@@ -21,8 +23,8 @@ class Markets extends Component
     /** Height of a sector's name strip, in map units. */
     public const SECTOR_HEADER = 4.0;
 
-    /** Change % at which a tile reaches its strongest colour. */
-    public const FULL_COLOUR_AT = 3.0;
+    /** Latest stored daily closes drawn in an index card's sparkline. */
+    public const SPARKLINE_POINTS = 30;
 
     public string $chartSymbol = '^JKSE';
 
@@ -113,14 +115,25 @@ class Markets extends Component
      */
     public function tileStyle(?float $change): string
     {
-        if ($change === null || round($change, 2) == 0.0) {
-            return 'background-color: var(--color-navy-600)';
-        }
+        return HeatmapColour::style($change);
+    }
 
-        $strength = (int) round(25 + min(abs($change) / self::FULL_COLOUR_AT, 1) * 60);
-        $token = $change > 0 ? 'positive' : 'negative';
-
-        return "background-color: color-mix(in oklab, var(--color-{$token}) {$strength}%, var(--color-navy-900))";
+    /**
+     * The latest stored daily closes of an index, oldest first, for its card's sparkline. Reads the database only.
+     *
+     * @return list<float>
+     */
+    protected function recentCloses(MarketIndex $index): array
+    {
+        return $index->prices()
+            ->whereNotNull('close')
+            ->orderByDesc('date')
+            ->limit(self::SPARKLINE_POINTS)
+            ->pluck('close')
+            ->reverse()
+            ->map(fn ($close): float => (float) $close)
+            ->values()
+            ->all();
     }
 
     public function render(MarketOverviewService $markets)
@@ -143,6 +156,8 @@ class Markets extends Component
 
         return view('livewire.markets', [
             'indices' => $cards,
+            'indexCloses' => $cards->mapWithKeys(fn (MarketIndex $index): array => [$index->id => $this->recentCloses($index)])->all(),
+            'stocksAsOf' => Stock::query()->active()->max('as_of'),
             'chartIndex' => $indices->firstWhere('symbol', $this->chartSymbol) ?? $indices->first(),
             'breadth' => $markets->breadth(),
             'heatmap' => $this->buildHeatmap($markets->heatmap(), $changes),

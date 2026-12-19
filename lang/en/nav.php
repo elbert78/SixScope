@@ -1,12 +1,21 @@
 <?php
 
 return [
+    'brand_subtitle' => 'IDX Research',
     'primary' => 'Main navigation',
     'breadcrumb' => 'Breadcrumb',
     'groups' => [
         'main' => 'Main',
         'mine' => 'Mine',
         'info' => 'Info',
+    ],
+    'sections' => [
+        'dashboard' => 'Dashboard',
+        'main' => 'Research',
+        'mine' => 'My workspace',
+        'info' => 'Market information',
+        'account' => 'Account',
+        'admin' => 'Administration',
     ],
     'items' => [
         'overview' => 'Overview',
@@ -28,6 +37,10 @@ return [
         'en' => 'English',
         'id' => 'Bahasa Indonesia',
     ],
+    'unread' => 'unread',
+    'market_open' => 'Market open',
+    'market_closed' => 'Market closed',
+    'last_quote' => 'Last quote :time · delayed',
     'logout' => 'Log out',
     'disclaimer' => 'For research purposes only. Not investment advice.',
     'as_of' => 'As of :time · delayed',

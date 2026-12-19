@@ -2,6 +2,13 @@
 
 return [
     'title' => 'Penyaring Saham',
+    'heading' => 'Penyaring',
+    'subtitle' => 'Saring saham IDX berdasarkan sektor, valuasi, dividen, dan pertumbuhan.',
+    'index' => 'Indeks',
+    'columns_button' => 'Kolom',
+    'saved_screens' => 'Penyaringan tersimpan',
+    'results' => 'Hasil',
+    'sort_hint' => 'Pilih judul kolom untuk mengurutkan.',
     'search' => 'Cari',
     'search_placeholder' => 'Kode saham atau nama perusahaan',
     'sector' => 'Sektor',
@@ -9,6 +16,7 @@ return [
     'all_sectors' => 'Semua sektor',
     'all_industries' => 'Semua industri',
     'lq45_only' => 'Hanya anggota LQ45',
+    'lq45_short' => 'Hanya LQ45',
     'more_filters' => 'Filter lainnya',
     'choose_columns' => 'Pilih kolom',
     'min' => 'Min',

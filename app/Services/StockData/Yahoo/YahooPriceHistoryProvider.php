@@ -3,6 +3,7 @@
 namespace App\Services\StockData\Yahoo;
 
 use App\Services\StockData\DailyBar;
+use App\Services\StockData\IntradaySeries;
 use App\Services\StockData\PriceHistory;
 use App\Services\StockData\PriceHistoryProvider;
 use App\Services\StockData\StockDataUnavailableException;
@@ -76,6 +77,40 @@ class YahooPriceHistoryProvider implements PriceHistoryProvider
         }
 
         return new PriceHistory(array_values($bars), $dividends, $splits);
+    }
+
+    public function intraday(string $symbol, string $range): ?IntradaySeries
+    {
+        $response = $this->client->get(
+            YahooClient::CHART_URL.rawurlencode(YahooClient::symbol($symbol)),
+            ['range' => $range, 'interval' => '5m'],
+            allowStatuses: [404],
+        );
+
+        if ($response->status() === 404) {
+            return null;
+        }
+
+        $result = $response->json('chart.result.0');
+
+        if (! is_array($result)) {
+            throw new StockDataUnavailableException("Yahoo returned no chart data for {$symbol}.");
+        }
+
+        $closes = Arr::get($result, 'indicators.quote.0.close', []);
+        $points = [];
+
+        foreach ((array) ($result['timestamp'] ?? []) as $i => $timestamp) {
+            $close = $closes[$i] ?? null;
+
+            if (is_numeric($timestamp) && is_numeric($close)) {
+                $points[(int) $timestamp] = round((float) $close, 2);
+            }
+        }
+
+        ksort($points);
+
+        return new IntradaySeries($points);
     }
 
     private function date(int $timestamp, int $offset): string

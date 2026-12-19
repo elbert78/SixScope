@@ -10,6 +10,7 @@ use App\Models\Stock;
 use App\Models\Transaction;
 use App\Models\User;
 use App\Services\MarketData\TradingCalendar;
+use App\Services\Portfolio\ExpectedDividendService;
 use App\Services\Portfolio\PortfolioCalculator;
 use App\Services\Portfolio\PortfolioService;
 use App\Services\Portfolio\SellExceedsHoldingException;
@@ -62,6 +63,12 @@ class Portfolio extends Component
     public array $dividend = ['shares' => '', 'amount_per_share' => '', 'tax' => ''];
 
     public ?string $flash = null;
+
+    /** Records the Expected Dividends of ex-dates that passed since the page was last opened. */
+    public function mount(ExpectedDividendService $expected): void
+    {
+        $expected->syncForUser($this->user());
+    }
 
     private function user(): User
     {
@@ -337,7 +344,8 @@ class Portfolio extends Component
         return [
             'mode' => 'price',
             'granularity' => 'daily',
-            'range' => $this->chartRange,
+            // The payload contract uses null for "all data" (the ALL button).
+            'range' => self::CHART_RANGES[$this->chartRange] === null ? null : $this->chartRange,
             'labels' => array_column($series, 'date'),
             'datasets' => [['label' => __('portfolio.chart_series'), 'color' => ChartPalette::SERIES[0], 'data' => array_column($series, 'value')]],
         ];

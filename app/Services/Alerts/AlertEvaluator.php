@@ -9,7 +9,6 @@ use App\Models\Alert;
 use App\Models\CorporateEvent;
 use App\Models\NewsItem;
 use App\Models\Stock;
-use App\Models\StockPrice;
 use App\Notifications\AlertTriggered;
 use App\Services\MarketData\TradingCalendar;
 use Carbon\CarbonImmutable;
@@ -25,20 +24,14 @@ use Throwable;
  */
 class AlertEvaluator
 {
-    /** Minimum daily bars before an average volume computed from stock_prices is trusted. */
-    private const MIN_BARS_FOR_AVERAGE = 5;
-
-    /** Bars used for a computed 3-month average volume (about 63 Trading Days). */
-    private const AVERAGE_VOLUME_BARS = 63;
-
     public function __construct(private readonly TradingCalendar $calendar) {}
 
     /**
-     * Runs at the end of each quotes:sync.
+     * Runs after each market snapshot refresh.
      *
      * @return int notifications created
      */
-    public function evaluateAfterQuoteSync(): int
+    public function evaluateAfterQuoteRefresh(): int
     {
         $today = $this->calendar->today();
         $fired = 0;
@@ -122,7 +115,7 @@ class AlertEvaluator
             AlertType::PriceAbove => $quote !== null && $quote->price >= $threshold ? $quote->price : null,
             AlertType::PriceBelow => $quote !== null && $quote->price <= $threshold ? $quote->price : null,
             AlertType::DailyMove => $quoteIsToday ? $this->dailyMove($quote->price, $quote->previous_close, $threshold) : null,
-            AlertType::VolumeSpike => $quoteIsToday && $quote->volume !== null ? $this->volumeMultiple($stock, $quote->volume, $today, $threshold) : null,
+            AlertType::VolumeSpike => $quoteIsToday && $quote->volume !== null ? $this->volumeMultiple($stock, $quote->volume, $threshold) : null,
             AlertType::ExDividendSoon => $this->daysToExDividend($stock, $today, $threshold),
             AlertType::News => null,
         };
@@ -140,18 +133,12 @@ class AlertEvaluator
     }
 
     /**
-     * Today's volume divided by the 3-month average volume (stock_ratios.avg_volume_3m, else the mean of the last
-     * bars before today), when it reaches $threshold.
+     * Today's volume divided by the 3-month average volume (stock_ratios.avg_volume_3m, from the market snapshot),
+     * when it reaches $threshold. Alerts never call Yahoo, so a stock without that average cannot fire.
      */
-    private function volumeMultiple(Stock $stock, int $volume, CarbonImmutable $today, float $threshold): ?float
+    private function volumeMultiple(Stock $stock, int $volume, float $threshold): ?float
     {
         $average = $stock->ratios?->avg_volume_3m;
-
-        if ($average === null || $average <= 0) {
-            $bars = StockPrice::query()->where('stock_id', $stock->id)->whereDate('date', '<', $today->toDateString())
-                ->whereNotNull('volume')->orderByDesc('date')->limit(self::AVERAGE_VOLUME_BARS)->pluck('volume');
-            $average = $bars->count() >= self::MIN_BARS_FOR_AVERAGE ? $bars->avg() : null;
-        }
 
         if ($average === null || $average <= 0) {
             return null;

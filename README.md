@@ -22,16 +22,13 @@ Demo login: `demo@sixscope.test` / `password`.
 
 ### Market data
 
-SixScope never calls a data provider while serving a page. All pages read from the local database, and sync commands refresh it. Yahoo Finance (unofficial, keyless) is the only price provider; the Universe and the holiday calendar come from the `fzn0x/idx` CSV files. Each data domain sits behind its own interface in `app/Services/StockData`, bound in `AppServiceProvider`.
+Market data has no sync layer: no scheduled job or Artisan command refreshes it. Pages fetch what they need when the stored data is stale and write it through into the existing tables, which act as the cache, so anything fetched once still shows when a source fails (every source failure keeps the stored data and never reaches the page).
 
-```sh
-php artisan universe:sync       # Universe (fzn0x/idx universe.csv) + LQ45 flags from config/universe.php
-php artisan calendar:sync       # IDX holidays (fzn0x/idx holidays.csv)
-php artisan quotes:sync         # batched Quotes + one Intraday Point per stock and index
-php artisan prices:sync-daily   # daily OHLCV, dividend/split events, 5-year backfill, Intraday Point pruning
-```
+- TradingView scanner (every request, at most every 2 minutes): quotes, ratios, sectors, indices, the Universe and upcoming earnings and ex-dividend dates.
+- Yahoo Finance (unofficial, keyless, fail-fast, 1 minute cooldown after a failure): daily bars and events when a stock or index is behind the latest completed Trading Day, 5-minute bars for the 1D and 1W charts (cached 2 minutes), and statements, ownership and the description when a Stock page opens and they are over 24 hours old.
+- `fzn0x/idx` holidays CSV: reloaded weekly on request.
 
-Schedule (Asia/Jakarta): `universe:sync` and `calendar:sync` Sundays 06:00; `quotes:sync` every 15 minutes 09:00 to 16:15 on Trading Days; `prices:sync-daily` 16:30 on Trading Days. `composer run dev` also runs the scheduler. Every run writes a `sync_runs` row; on HTTP 429, 5xx or a network error the sync keeps the previous data, retries after 1, 5 and 15 minutes, then gives up until the next run.
+Only `news:sync` is scheduled (every 15 minutes) and writes a `sync_runs` row. The Admin sync page shows the TradingView and Yahoo status. Each data domain sits behind its own interface in `app/Services/StockData`, bound in `AppServiceProvider`.
 
 LQ45 membership lives in `config/universe.php`. Edit it by hand after each review.
 

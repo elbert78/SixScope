@@ -1,6 +1,12 @@
 <?php
 
 return [
+    'subtitle' => 'Dividen, laporan laba, dan libur BEI mendatang, serta saham yang baru ditambahkan ke SixScope.',
+    'upcoming_summary' => ':days hari ke depan · :count agenda',
+    'event_count' => ':count agenda',
+    'empty_title' => 'Tidak ada jadwal',
+    'show_more_listings' => 'Tampilkan :count lagi',
+    'listing_shown' => ':shown dari :total',
     'upcoming' => 'Agenda mendatang',
     'scope' => 'Saham',
     'range' => 'Rentang',
@@ -21,8 +27,8 @@ return [
     'economic' => 'Kalender ekonomi: Indonesia',
     'tradingview_attribution' => 'Kalender ekonomi oleh TradingView',
     'tradingview_note' => 'Data TradingView tertunda dan bukan sumber harga hari ini.',
-    'listing_updates' => 'Pembaruan pencatatan',
-    'new_listings' => 'Baru di universe, :days hari terakhir',
+    'listing_updates' => 'Baru di universe',
+    'new_listings' => 'Saham yang ditambahkan ke universe SixScope dalam :days hari terakhir, beserta tanggal penambahannya.',
     'no_new_listings' => 'Tidak ada saham baru.',
     'listing_news' => 'Berita pencatatan terbaru',
     'no_listing_news' => 'Tidak ada berita pencatatan.',

@@ -36,9 +36,4 @@ class MarketIndex extends Model
     {
         return $this->hasMany(IndexPrice::class);
     }
-
-    public function intradayPoints(): HasMany
-    {
-        return $this->hasMany(IntradayPoint::class);
-    }
 }

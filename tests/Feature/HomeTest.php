@@ -4,7 +4,6 @@ namespace Tests\Feature;
 
 use App\Livewire\Home;
 use App\Livewire\PriceChart;
-use App\Models\IntradayPoint;
 use App\Models\MarketIndex;
 use App\Models\NewsItem;
 use App\Models\Portfolio;
@@ -189,7 +188,7 @@ class HomeTest extends TestCase
     }
 
     /** OV-1 */
-    public function test_ov_1_the_news_card_shows_six_items_with_watchlist_stocks_first(): void
+    public function test_ov_1_the_news_card_shows_three_items_with_watchlist_stocks_first(): void
     {
         $stock = Stock::factory()->create(['ticker' => 'BBCA']);
         $this->user->watchlistStocks()->attach($stock);
@@ -199,7 +198,7 @@ class HomeTest extends TestCase
 
         $response = $this->get('/')->assertSeeHtml('data-card="news"')->assertSee('Watchlist story');
 
-        $this->assertSame(6, substr_count($response->getContent(), 'data-news-item='));
+        $this->assertSame(Home::NEWS_LIMIT, substr_count($response->getContent(), 'data-news-item='));
         $this->assertLessThan(strpos($response->getContent(), 'data-news-item="'.NewsItem::where('id', '!=', $older->id)->latest('published_at')->first()->id), strpos($response->getContent(), 'data-news-item="'.$older->id));
     }
 
@@ -264,7 +263,6 @@ class HomeTest extends TestCase
     {
         $this->travelTo(CarbonImmutable::parse('2026-12-15 10:30:00', 'Asia/Jakarta'));
         $index = MarketIndex::factory()->create(['symbol' => '^JKSE', 'value' => 7000, 'previous_close' => 6900]);
-        IntradayPoint::create(['market_index_id' => $index->id, 'price' => 6950, 'volume' => 1, 'as_of' => CarbonImmutable::parse('2026-12-15 09:00', 'Asia/Jakarta')->utc()]);
 
         Livewire::test(PriceChart::class, ['subject' => $index])->assertSet('range', '1D');
     }

@@ -8,6 +8,6 @@
         <circle cx="27" cy="15" r="2" fill="currentColor" />
     </svg>
     @if ($wordmark)
-        <span class="text-lg font-semibold tracking-tight text-white">Six<span class="text-accent">Scope</span></span>
+        <span class="text-lg font-semibold tracking-tight text-primary">Six<span class="text-accent">Scope</span></span>
     @endif
 </span>

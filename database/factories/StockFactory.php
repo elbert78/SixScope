@@ -20,7 +20,7 @@ class StockFactory extends Factory
             'ticker' => strtoupper(fake()->unique()->lexify('????')),
             'name' => fake()->company().' Tbk',
             'sector' => fake()->randomElement(['Financials', 'Energy', 'Consumer Staples', 'Technology', 'Materials']),
-            'industry' => fake()->randomElement(['Banks - Regional', 'Coal', 'Telecom Services', 'Packaged Foods', 'Gold']),
+            'industry' => fake()->randomElement(['Regional Banks', 'Coal', 'Wireless Telecommunications', 'Food: Major Diversified', 'Precious Metals']),
             'is_lq45' => false,
             'is_active' => true,
             'added_by' => null,

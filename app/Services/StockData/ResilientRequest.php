@@ -8,8 +8,8 @@ use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Response;
 
 /**
- * Sends one HTTP request and retries it after HTTP 429, a 5xx response or a network error,
- * waiting config('stockdata.backoff_seconds') (1 min, 5 min, 15 min) between attempts.
+ * Sends one HTTP request and, when delays are given, retries it after HTTP 429, a 5xx response or a network error,
+ * waiting the given delays between attempts (none by default: it fails at once).
  * When the last retry fails it gives up with a StockDataUnavailableException, so the caller keeps its old data.
  */
 class ResilientRequest
@@ -19,13 +19,13 @@ class ResilientRequest
     /**
      * @param  Closure(): Response  $attempt
      * @param  list<int>  $allowStatuses  non-2xx statuses the caller handles itself
-     * @param  list<int|float>|null  $backoffSeconds  retry delays, defaulting to config('stockdata.backoff_seconds')
+     * @param  list<int|float>|null  $backoffSeconds  retry delays, default none
      *
      * @throws StockDataUnavailableException
      */
     public function send(Closure $attempt, string $label, array $allowStatuses = [], ?array $backoffSeconds = null): Response
     {
-        $delays = array_values($backoffSeconds ?? (array) config('stockdata.backoff_seconds', [60, 300, 900]));
+        $delays = array_values($backoffSeconds ?? []);
 
         for ($try = 0; ; $try++) {
             $failure = null;

@@ -7,6 +7,7 @@ use App\Models\RatioSnapshot;
 use App\Models\Stock;
 use App\Models\StockPrice;
 use App\Models\StockRatio;
+use App\Services\MarketData\PriceHistoryService;
 use App\Services\MarketData\TradingCalendar;
 use Carbon\CarbonImmutable;
 
@@ -15,7 +16,7 @@ use Carbon\CarbonImmutable;
  * and against its own history. One call costs a handful of queries (peer count, peers, snapshots, closes, statements).
  *
  * Decisions the PRD left open: the Peer Group for the percentile and median excludes the stock itself, while the
- * "5 stocks in the industry" test counts it; history bands need at least 2 points.
+ * "5 stocks in the industry" test counts it; the view decides when history is sufficient to draw a band.
  */
 class ValuationService
 {
@@ -38,7 +39,10 @@ class ValuationService
 
     private const SNAPSHOT_YEARS = 5;
 
-    public function __construct(private readonly TradingCalendar $calendar) {}
+    public function __construct(
+        private readonly TradingCalendar $calendar,
+        private readonly PriceHistoryService $history,
+    ) {}
 
     /**
      * The Peer Group of a stock: its industry when it has at least 5 active stocks, else its sector, else none.
@@ -65,7 +69,7 @@ class ValuationService
      * `percentile` is the share of peers (0-100) with a lower value, `percent_higher` the share with a higher value:
      * "PBV 1.2x. Lower than {percent_higher}% of {peer_label} ({peer_count} stocks)" for a lower_is_better metric,
      * "ROE 18%. Higher than {percentile}% of ..." for a higher_is_better one. Both are null when the stock's value is
-     * Missing or there are no peers. `history` is null when fewer than 2 points exist.
+     * Missing or there are no peers. `history` is null when no points exist.
      *
      * @return array<string, array{
      *     metric: string,
@@ -198,6 +202,8 @@ class ValuationService
             return [];
         }
 
+        $this->history->ensureDaily($stock);
+
         $closes = StockPrice::query()
             ->where('stock_id', $stock->id)->where('date', '>=', $from->toDateString())
             ->orderBy('date')
@@ -227,7 +233,7 @@ class ValuationService
      */
     private function band(array $points, ?float $current): ?array
     {
-        if (count($points) < 2) {
+        if ($points === []) {
             return null;
         }
 

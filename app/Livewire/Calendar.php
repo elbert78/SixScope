@@ -23,17 +23,28 @@ class Calendar extends Component
 
     public const LISTING_DAYS = 30;
 
+    /** New listings are shown in batches of this size. */
+    public const LISTING_BATCH = 20;
+
     #[Url]
     public string $scope = 'all';
 
     #[Url]
     public int $days = 30;
 
+    /** How many new listings are shown; grows by LISTING_BATCH. */
+    public int $listingLimit = self::LISTING_BATCH;
+
     public function setScope(string $scope): void
     {
         if (CalendarScope::tryFrom($scope) !== null) {
             $this->scope = $scope;
         }
+    }
+
+    public function showMoreListings(): void
+    {
+        $this->listingLimit += self::LISTING_BATCH;
     }
 
     public function setDays(int $days): void
@@ -77,6 +88,7 @@ class Calendar extends Component
             'scopes' => CalendarScope::cases(),
             'ranges' => self::RANGES,
             'listing' => $calendar->listingUpdates(self::LISTING_DAYS),
+            'listingLimit' => max(self::LISTING_BATCH, $this->listingLimit),
             'widget' => $this->widget(),
         ])->layout('components.layouts.app', [
             'title' => __('nav.items.calendar'),

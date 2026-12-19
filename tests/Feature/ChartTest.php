@@ -34,6 +34,8 @@ class ChartTest extends TestCase
                 $payload = $chart['payload'];
 
                 return $payload['mode'] === 'index'
+                    && $payload['granularity'] === 'daily'
+                    && array_key_exists('range', $payload) && $payload['range'] === null
                     && $payload['labels'] === ['2026-06-28', '2026-06-29', '2026-06-30']
                     && $payload['datasets'][0]['label'] === 'AAAA'
                     && $payload['datasets'][0]['data'] === [100.0, 110.0, 150.0]

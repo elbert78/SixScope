@@ -7,7 +7,8 @@ return [
     'deactivated' => 'Akun Anda telah dinonaktifkan. Hubungi administrator.',
     'invite' => [
         'heading' => 'Terima undangan Anda',
-        'subheading' => 'Buat akun SixScope Anda untuk :email.',
+        'subheading' => 'Isi nama dan kata sandi untuk menyelesaikan pembuatan akun SixScope Anda.',
+        'invited_as' => 'Email undangan',
         'name' => 'Nama lengkap',
         'password' => 'Kata sandi',
         'password_confirmation' => 'Konfirmasi kata sandi',
@@ -20,6 +21,7 @@ return [
         'heading' => 'Autentikasi dua faktor',
         'subheading' => 'Masukkan kode dari aplikasi autentikator Anda, atau kode pemulihan.',
         'code' => 'Kode autentikasi',
+        'or' => 'atau',
         'recovery_code' => 'Kode pemulihan',
         'submit' => 'Verifikasi',
     ],

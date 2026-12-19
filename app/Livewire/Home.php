@@ -11,7 +11,9 @@ use App\Services\MarketData\TradingCalendar;
 use App\Services\Markets\MarketOverviewService;
 use App\Services\News\NewsQuery;
 use App\Services\Portfolio\PortfolioCalculator;
+use App\Support\HeatmapColour;
 use App\Support\StockScreen;
+use App\Support\Treemap;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
@@ -31,13 +33,18 @@ class Home extends Component
 
     public const UPCOMING_LIMIT = 10;
 
-    public const NEWS_LIMIT = 6;
+    public const NEWS_LIMIT = 3;
 
     /** Sectors drawn on the Overview heatmap (the largest by market cap). */
     public const HEATMAP_SECTORS = 12;
 
-    /** Change % at which a heatmap tile reaches its strongest colour. */
-    public const FULL_COLOUR_AT = 3.0;
+    /** The Overview heatmap is a squarified treemap in a 10:3 box of these units; the view draws it in percentages. */
+    public const MAP_WIDTH = 300.0;
+
+    public const MAP_HEIGHT = 90.0;
+
+    /** Latest stored daily closes drawn in a sparkline (KPI cards and watchlist rows). */
+    public const SPARKLINE_POINTS = 30;
 
     /**
      * Advancers, decliners and unchanged across active stocks that have a price and a previous close.
@@ -123,13 +130,14 @@ class Home extends Component
     }
 
     /**
-     * The largest sectors with their market cap weighted change, for the compact heatmap.
+     * The largest sectors with their market cap weighted change, laid out as a treemap (area = market cap) for the compact heatmap.
+     * Positions are percentages of the map; small tiles hide their labels (the accessible name always carries them).
      *
-     * @return list<array{sector: string|null, market_cap: float, change: float|null, style: string}>
+     * @return list<array{sector: string|null, market_cap: float, change: float|null, style: string, left: float, top: float, width: float, height: float, showName: bool, showChange: bool}>
      */
     protected function heatmap(MarketOverviewService $markets): array
     {
-        return collect($markets->heatmap())
+        $sectors = collect($markets->heatmap())
             ->filter(fn (array $sector): bool => $sector['market_cap'] > 0)
             ->take(self::HEATMAP_SECTORS)
             ->map(function (array $sector): array {
@@ -139,11 +147,27 @@ class Home extends Component
 
                 return [
                     'sector' => $sector['sector'],
-                    'market_cap' => $sector['market_cap'],
+                    'market_cap' => (float) $sector['market_cap'],
                     'change' => $change,
                     'style' => $this->tileStyle($change),
                 ];
             })->values()->all();
+
+        $rects = Treemap::layout(
+            array_map(fn (array $sector, int $key): array => ['key' => $key, 'value' => $sector['market_cap']], $sectors, array_keys($sectors)),
+            0, 0, self::MAP_WIDTH, self::MAP_HEIGHT,
+        );
+
+        return array_map(function (array $rect) use ($sectors): array {
+            return $sectors[$rect['key']] + [
+                'left' => $rect['x'] / self::MAP_WIDTH * 100,
+                'top' => $rect['y'] / self::MAP_HEIGHT * 100,
+                'width' => $rect['width'] / self::MAP_WIDTH * 100,
+                'height' => $rect['height'] / self::MAP_HEIGHT * 100,
+                'showName' => $rect['width'] >= 26 && $rect['height'] >= 12,
+                'showChange' => $rect['width'] >= 20 && $rect['height'] >= 9,
+            ];
+        }, $rects);
     }
 
     /**
@@ -151,14 +175,26 @@ class Home extends Component
      */
     protected function tileStyle(?float $change): string
     {
-        if ($change === null || round($change, 2) == 0.0) {
-            return 'background-color: var(--color-navy-600)';
-        }
+        return HeatmapColour::style($change);
+    }
 
-        $strength = (int) round(25 + min(abs($change) / self::FULL_COLOUR_AT, 1) * 60);
-        $token = $change > 0 ? 'positive' : 'negative';
-
-        return "background-color: color-mix(in oklab, var(--color-{$token}) {$strength}%, var(--color-navy-900))";
+    /**
+     * The latest stored daily closes of a stock or index, oldest first, for a sparkline. Reads the database only:
+     * fewer than two closes means no sparkline is drawn.
+     *
+     * @return list<float>
+     */
+    protected function recentCloses(Stock|MarketIndex $subject): array
+    {
+        return $subject->prices()
+            ->whereNotNull('close')
+            ->orderByDesc('date')
+            ->limit(self::SPARKLINE_POINTS)
+            ->pluck('close')
+            ->reverse()
+            ->map(fn ($close): float => (float) $close)
+            ->values()
+            ->all();
     }
 
     public function render(TradingCalendar $calendar, MarketOverviewService $markets, NewsQuery $news, PortfolioCalculator $portfolios)
@@ -179,6 +215,8 @@ class Home extends Component
             'breadth' => $breadth,
             'movers' => $movers,
             'watchlist' => $watchlist,
+            'indexCloses' => $indices->whereIn('symbol', ['^JKSE', '^JKLQ45'])->mapWithKeys(fn (MarketIndex $index): array => [$index->id => $this->recentCloses($index)])->all(),
+            'watchlistCloses' => $watchlist->mapWithKeys(fn (Stock $stock): array => [$stock->id => $this->recentCloses($stock)])->all(),
             'upcoming' => $this->upcoming($calendar),
             'news' => $news->latest(self::NEWS_LIMIT, Auth::user()),
             'heatmap' => $this->heatmap($markets),

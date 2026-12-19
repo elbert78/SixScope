@@ -7,10 +7,14 @@ use App\Enums\SyncStatus;
 use App\Jobs\RunSyncCommand;
 use App\Livewire\Admin\Sync;
 use App\Models\Stock;
+use App\Models\StockQuote;
 use App\Models\SyncRun;
 use App\Models\User;
+use App\Services\MarketData\PriceHistoryService;
+use App\Services\StockData\TradingView\TradingViewScanner;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Livewire\Livewire;
 use Tests\Support\FakesMarketData;
@@ -61,12 +65,12 @@ class AdminSyncTest extends TestCase
     public function test_adm_3_shows_the_last_run_start_end_result_rows_and_error(): void
     {
         SyncRun::factory()->create([
-            'job' => SyncJob::Quotes, 'status' => SyncStatus::Succeeded, 'rows_changed' => 955,
+            'job' => SyncJob::News, 'status' => SyncStatus::Succeeded, 'rows_changed' => 955,
             'started_at' => CarbonImmutable::parse('2026-12-15 16:00', 'Asia/Jakarta')->utc(),
             'finished_at' => CarbonImmutable::parse('2026-12-15 16:02', 'Asia/Jakarta')->utc(),
         ]);
         SyncRun::factory()->create([
-            'job' => SyncJob::Quotes, 'status' => SyncStatus::Failed, 'rows_changed' => 3, 'error' => 'Yahoo Finance responded with HTTP 429.',
+            'job' => SyncJob::News, 'status' => SyncStatus::Failed, 'rows_changed' => 3, 'error' => 'Yahoo Finance responded with HTTP 429.',
             'started_at' => CarbonImmutable::parse('2026-12-15 16:30', 'Asia/Jakarta')->utc(),
             'finished_at' => CarbonImmutable::parse('2026-12-15 16:31', 'Asia/Jakarta')->utc(),
         ]);
@@ -84,7 +88,7 @@ class AdminSyncTest extends TestCase
     public function test_adm_3_a_long_error_is_truncated_with_the_full_text_expandable(): void
     {
         $error = str_repeat('long error text ', 30);
-        SyncRun::factory()->failed($error)->create(['job' => SyncJob::Universe]);
+        SyncRun::factory()->failed($error)->create(['job' => SyncJob::News]);
 
         $html = Livewire::actingAs(User::factory()->admin()->create())->test(Sync::class)->html();
 
@@ -99,10 +103,10 @@ class AdminSyncTest extends TestCase
         Queue::fake();
 
         Livewire::actingAs(User::factory()->admin()->create())->test(Sync::class)
-            ->call('runNow', 'quotes:sync')
-            ->assertSee('Quote sync was queued.');
+            ->call('runNow', 'news:sync')
+            ->assertSee('News sync was queued.');
 
-        Queue::assertPushed(RunSyncCommand::class, fn (RunSyncCommand $job) => $job->syncJob === SyncJob::Quotes);
+        Queue::assertPushed(RunSyncCommand::class, fn (RunSyncCommand $job) => $job->syncJob === SyncJob::News);
     }
 
     /** ADM-3 */
@@ -116,24 +120,64 @@ class AdminSyncTest extends TestCase
     }
 
     /** ADM-3 */
-    public function test_adm_3_the_queued_job_runs_the_command_with_force_so_it_works_on_a_non_trading_day(): void
-    {
-        $this->fakeYahoo();
-        $this->travelTo(CarbonImmutable::parse('2026-12-19 11:00:00', 'Asia/Jakarta')); // Saturday
-        Stock::factory()->create(['ticker' => 'BBCA']);
-
-        (new RunSyncCommand(SyncJob::Quotes))->handle();
-
-        $this->assertSame(1, SyncRun::where('job', SyncJob::Quotes->value)->count());
-    }
-
-    /** ADM-3 */
     public function test_adm_3_the_queued_job_runs_commands_that_have_no_force_option(): void
     {
-        $this->fakeGithub();
+        Http::fake(['*' => Http::response('', 500)]);
 
-        (new RunSyncCommand(SyncJob::Universe))->handle();
+        (new RunSyncCommand(SyncJob::News))->handle();
 
-        $this->assertSame(1, SyncRun::where('job', SyncJob::Universe->value)->count());
+        $this->assertSame(1, SyncRun::where('job', SyncJob::News->value)->count());
+    }
+
+    public function test_the_market_data_row_shows_the_last_refresh_and_refresh_now_forces_one(): void
+    {
+        Http::fake(['scanner.tradingview.com/*' => Http::response(['totalCount' => 1, 'data' => [
+            ['s' => 'IDX:BBCA', 'd' => array_replace(array_fill(0, count(TradingViewScanner::COLUMNS), null), [0 => 'Bank Central Asia', 1 => 9000.0, 2 => 50.0])],
+        ]])]);
+
+        Livewire::actingAs(User::factory()->admin()->create())->test(Sync::class)
+            ->assertSee('Market data (TradingView)')
+            ->assertSeeHtml('data-market-refreshed')
+            ->call('refreshMarketData')
+            ->assertSee('Market data refreshed.')
+            ->assertSeeHtml('data-market-rows');
+
+        $this->assertSame(1, StockQuote::count());
+    }
+
+    public function test_the_market_data_row_shows_the_last_error_when_the_scanner_fails(): void
+    {
+        Http::fake(['scanner.tradingview.com/*' => Http::response('nope', 503)]);
+
+        Livewire::actingAs(User::factory()->admin()->create())->test(Sync::class)
+            ->call('refreshMarketData')
+            ->assertSee('Market data could not be refreshed.')
+            ->assertSeeHtml('data-market-error')
+            ->assertSee('HTTP 503');
+    }
+
+    public function test_the_yahoo_status_shows_the_last_success_and_the_last_error(): void
+    {
+        config(['stockdata.live_refresh' => true]);
+        $admin = User::factory()->admin()->create();
+
+        Livewire::actingAs($admin)->test(Sync::class)
+            ->assertSee('Charts and fundamentals (Yahoo Finance)')
+            ->assertSeeHtml('data-yahoo-success')
+            ->assertDontSeeHtml('data-yahoo-error');
+
+        $this->fakeYahooFailing(429);
+        app(PriceHistoryService::class)->ensureDaily(Stock::factory()->create(['ticker' => 'BBCA']));
+
+        Livewire::actingAs($admin)->test(Sync::class)
+            ->assertSeeHtml('data-yahoo-error')
+            ->assertSee('HTTP 429');
+
+        $this->travelTo(now()->addMinutes(2));
+        $this->replaceHttpFake([]);
+        $this->fakeYahoo();
+        app(PriceHistoryService::class)->ensureDaily(Stock::factory()->create(['ticker' => 'TLKM']));
+
+        Livewire::actingAs($admin)->test(Sync::class)->assertSee('16:47 WIB');
     }
 }

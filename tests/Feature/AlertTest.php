@@ -17,8 +17,11 @@ use App\Models\User;
 use App\Notifications\AlertTriggered;
 use App\Services\Alerts\AlertEvaluator;
 use App\Services\Alerts\AlertService;
+use App\Services\MarketData\MarketSnapshotService;
+use App\Services\StockData\TradingView\TradingViewScanner;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Validation\ValidationException;
 use Tests\Support\FakesMarketData;
@@ -58,7 +61,7 @@ class AlertTest extends TestCase
 
     private function evaluate(): int
     {
-        return app(AlertEvaluator::class)->evaluateAfterQuoteSync();
+        return app(AlertEvaluator::class)->evaluateAfterQuoteRefresh();
     }
 
     public function test_alt_1_price_above_fires_at_or_above_the_target_then_disarms(): void
@@ -135,18 +138,17 @@ class AlertTest extends TestCase
         $this->assertSame(0, $this->evaluate());
     }
 
-    public function test_alt_1_volume_spike_falls_back_to_the_average_of_daily_bars(): void
+    public function test_alt_1_volume_spike_never_uses_daily_bars_so_without_an_average_it_does_not_fire(): void
     {
         foreach (range(1, 6) as $day) {
             StockPrice::factory()->create(['stock_id' => $this->stock->id, 'date' => "2026-12-0{$day}", 'volume' => 1_000_000]);
         }
         $this->alert(AlertType::VolumeSpike, 3);
 
-        $this->quote(9000, 9000, 2_900_000);
-        $this->assertSame(0, $this->evaluate());
+        $this->quote(9000, 9000, 9_000_000);
 
-        $this->quote(9000, 9000, 3_000_000);
-        $this->assertSame(1, $this->evaluate());
+        $this->assertSame(0, $this->evaluate());
+        $this->assertSame(0, Http::recorded()->count());
     }
 
     public function test_alt_1_ex_dividend_soon_fires_within_n_days_then_disarms(): void
@@ -249,13 +251,16 @@ class AlertTest extends TestCase
         $this->assertSame(0, $disarmed->notifications()->count());
     }
 
-    public function test_alt_2_alerts_are_checked_after_a_quote_sync(): void
+    public function test_alt_2_alerts_are_checked_after_a_market_snapshot_refresh(): void
     {
-        $this->setUpMarketData();
-        $this->fakeYahoo();
-        Alert::factory()->for($this->user)->for($this->stock)->ofType(AlertType::PriceAbove, 1)->create();
+        Cache::flush();
+        Http::preventStrayRequests();
+        Http::fake(['scanner.tradingview.com/*' => Http::response(['totalCount' => 1, 'data' => [
+            ['s' => 'IDX:BBCA', 'd' => array_replace(array_fill(0, count(TradingViewScanner::COLUMNS), null), [0 => 'PT Bank Central Asia Tbk', 1 => 9500.0, 2 => 100.0])],
+        ]])]);
+        Alert::factory()->for($this->user)->for($this->stock)->ofType(AlertType::PriceAbove, 9400)->create();
 
-        $this->artisan('quotes:sync')->assertSuccessful();
+        app(MarketSnapshotService::class)->ensureFresh();
 
         $this->assertSame(1, $this->user->notifications()->count());
     }

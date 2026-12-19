@@ -8,6 +8,7 @@ use App\Models\Stock;
 use App\Models\StockQuote;
 use App\Models\StockRatio;
 use App\Models\User;
+use App\Support\HeatmapColour;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
 use Tests\TestCase;
@@ -104,6 +105,17 @@ class MarketsPageTest extends TestCase
         $this->actingAs($this->user)->get(route('markets'))->assertSee('No sector');
 
         $this->actingAs(User::factory()->create(['locale' => 'id']))->get(route('markets'))->assertSee('Tanpa sektor')->assertDontSee('No sector');
+    }
+
+    /** MKT-2 */
+    public function test_tile_colour_follows_a_continuous_ramp_capped_at_45_percent(): void
+    {
+        $this->assertSame(15.0, HeatmapColour::strength(0.5));
+        $this->assertSame(25.0, HeatmapColour::strength(-1.0));
+        $this->assertSame(45.0, HeatmapColour::strength(3.0));
+        $this->assertSame(45.0, HeatmapColour::strength(-8.0));
+        $this->assertSame('background-color: var(--color-navy-600)', HeatmapColour::style(0.001));
+        $this->assertStringContainsString('var(--color-positive) 15%', HeatmapColour::style(0.5));
     }
 
     /** MKT-2 */

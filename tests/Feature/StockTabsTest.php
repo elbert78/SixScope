@@ -171,16 +171,49 @@ class StockTabsTest extends TestCase
     public function test_stk_5_stk_6_the_history_band_shows_min_median_max_today_and_years_covered(): void
     {
         $stock = $this->bbca(ratios: ['pe' => 14.0, 'pbv' => 2.0]);
-        foreach ([8.0, 10.0, 12.0, 20.0] as $index => $pe) {
-            RatioSnapshot::factory()->create(['stock_id' => $stock->id, 'date' => CarbonImmutable::parse('2026-12-15')->subYears(2)->addMonths($index * 6)->toDateString(), 'pe' => $pe, 'pbv' => null, 'ps' => null, 'roe' => null, 'dividend_yield' => null]);
-        }
+        $this->peSnapshots($stock, StockShow::MIN_BAND_OBSERVATIONS);
 
         $page = $this->tab($stock, 'valuation');
 
         $page->assertSeeHtml('data-band="pe"')->assertSeeHtml('data-band-median')->assertSeeHtml('data-band-current')
-            ->assertSee('8.00×')->assertSee('20.00×')->assertSee('Covers')->assertSeeHtml('data-history-years');
+            ->assertSee('8.00×')->assertSee('20.00×')->assertSee('Covers 20 observations')->assertSeeHtml('data-history-years')
+            ->assertDontSeeHtml('data-band-building');
         // PBV has no history: the band degrades to a message.
         $page->assertSee('Not enough history yet to draw a band.');
+    }
+
+    /** STK-6 */
+    public function test_stk_6_a_history_below_the_minimum_shows_building_history_instead_of_a_band(): void
+    {
+        $stock = $this->bbca(ratios: ['pe' => 14.0]);
+        $this->peSnapshots($stock, StockShow::MIN_BAND_OBSERVATIONS - 1);
+
+        $this->tab($stock, 'valuation')
+            ->assertSeeHtml('data-band-building')
+            ->assertSee('Building history · 19 of 20 observations')
+            ->assertSee('Covers 19 observations')
+            ->assertSee('14.00×')
+            ->assertDontSeeHtml('data-band-current')
+            ->assertDontSeeHtml('data-band-median');
+    }
+
+    public function test_stk_6_the_first_observation_starts_history_without_drawing_a_band(): void
+    {
+        $stock = $this->bbca(ratios: ['pe' => 14.0]);
+        $this->peSnapshots($stock, 1);
+
+        $this->tab($stock, 'valuation')
+            ->assertSee('Building history · 1 of 20 observations')
+            ->assertDontSee('1 observations')
+            ->assertDontSeeHtml('data-band-median');
+    }
+
+    /** Monthly P/E snapshots cycling 8, 10, 12 and 20, oldest first. */
+    private function peSnapshots(Stock $stock, int $count): void
+    {
+        foreach (range(0, $count - 1) as $index) {
+            RatioSnapshot::factory()->create(['stock_id' => $stock->id, 'date' => CarbonImmutable::parse('2026-12-15')->subMonths($count - $index)->toDateString(), 'pe' => [8.0, 10.0, 12.0, 20.0][$index % 4], 'pbv' => null, 'ps' => null, 'roe' => null, 'dividend_yield' => null]);
+        }
     }
 
     /** STK-5 */

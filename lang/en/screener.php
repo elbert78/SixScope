@@ -2,6 +2,13 @@
 
 return [
     'title' => 'Stock Screener',
+    'heading' => 'Screener',
+    'subtitle' => 'Filter IDX stocks by sector, valuation, dividends and growth.',
+    'index' => 'Index',
+    'columns_button' => 'Columns',
+    'saved_screens' => 'Saved screens',
+    'results' => 'Results',
+    'sort_hint' => 'Select a column heading to sort.',
     'search' => 'Search',
     'search_placeholder' => 'Ticker or company name',
     'sector' => 'Sector',
@@ -9,6 +16,7 @@ return [
     'all_sectors' => 'All sectors',
     'all_industries' => 'All industries',
     'lq45_only' => 'LQ45 members only',
+    'lq45_short' => 'LQ45 only',
     'more_filters' => 'More filters',
     'choose_columns' => 'Choose columns',
     'min' => 'Min',

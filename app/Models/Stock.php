@@ -57,11 +57,6 @@ class Stock extends Model
         return $this->hasOne(StockQuote::class);
     }
 
-    public function intradayPoints(): HasMany
-    {
-        return $this->hasMany(IntradayPoint::class);
-    }
-
     public function ratios(): HasOne
     {
         return $this->hasOne(StockRatio::class);
@@ -83,11 +78,18 @@ class Stock extends Model
     }
 
     /**
-     * Banks have no DER, current ratio or EV/EBITDA (STK-4). Yahoo names their industry "Banks - Regional", "Banks - Diversified".
+     * Banks have no DER, current ratio or EV/EBITDA (STK-4). TradingView names their industry "Major Banks" and
+     * "Regional Banks"; "Investment Banks/Brokers" are not deposit-taking banks.
      */
     public function isBank(): bool
     {
-        return $this->industry !== null && str_contains(mb_strtolower($this->industry), 'bank');
+        if ($this->industry === null) {
+            return false;
+        }
+
+        $industry = mb_strtolower($this->industry);
+
+        return str_contains($industry, 'bank') && ! str_contains($industry, 'investment');
     }
 
     public function newsItems(): BelongsToMany

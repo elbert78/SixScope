@@ -1,7 +1,17 @@
 <?php
 
 return [
-    'intro' => 'Alerts are checked after every price and news update. Triggered alerts appear in the bell and in the history below.',
+    'intro' => 'Get notified in the bell when a stock meets one of your conditions.',
+    'timing' => [
+        'quotes_title' => 'Price, move, volume and ex-dividend',
+        'quotes' => 'Checked each time market data refreshes: when SixScope is opened and the stored quotes are over :minutes min old.',
+        'news_title' => 'News',
+        'news' => 'Checked at every news sync, every 15 minutes, for headlines tagged with the stock.',
+    ],
+    'rule_count' => '{1} :count rule|[0,*] :count rules',
+    'rules_title' => 'Alert rules',
+    'form_subtitle' => 'Pick a stock, choose a condition and set its threshold.',
+    'empty_title' => 'No alerts yet',
     'new' => 'New alert',
     'edit' => 'Edit alert',
     'created' => 'Alert created.',
@@ -10,7 +20,7 @@ return [
     'disarmed' => 'Alert disarmed.',
     'deleted' => 'Alert deleted.',
     'delete_confirm' => 'Delete this alert?',
-    'empty' => 'You have no alerts yet.',
+    'empty' => 'Create one to hear when a stock crosses a price, moves sharply, spikes in volume or makes the news.',
     'rearm' => 'Arm',
     'disarm' => 'Disarm',
     'days' => ':days days',

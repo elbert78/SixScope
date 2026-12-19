@@ -3,33 +3,29 @@
 namespace Tests\Feature;
 
 use App\Enums\DividendStatus;
-use App\Enums\SyncJob;
-use App\Enums\SyncStatus;
 use App\Models\CorporateEvent;
 use App\Models\Portfolio;
 use App\Models\PortfolioDividend;
 use App\Models\Stock;
 use App\Models\StockPrice;
 use App\Models\StockQuote;
-use App\Models\SyncRun;
 use App\Models\Transaction;
 use App\Models\User;
-use App\Services\MarketData\DailySyncService;
+use App\Services\MarketData\PriceHistoryService;
 use App\Services\Portfolio\ExpectedDividendService;
 use App\Services\Portfolio\PortfolioCalculator;
 use App\Services\Portfolio\PortfolioService;
 use App\Services\Portfolio\SellExceedsHoldingException;
-use App\Services\StockData\PriceHistory;
-use App\Services\StockData\PriceHistoryProvider;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Validation\ValidationException;
+use Tests\Support\FakesMarketData;
 use Tests\TestCase;
 
 class PortfolioTest extends TestCase
 {
-    use RefreshDatabase;
+    use FakesMarketData, RefreshDatabase;
 
     private Portfolio $portfolio;
 
@@ -275,20 +271,28 @@ class PortfolioTest extends TestCase
         $this->assertSame(300, PortfolioDividend::sole()->shares);
     }
 
-    public function test_pf_5_runs_at_the_end_of_the_daily_sync(): void
+    public function test_pf_5_dividends_fetched_with_the_daily_bars_create_the_expected_rows(): void
+    {
+        config(['stockdata.live_refresh' => true, 'stockdata.yahoo.throttle_ms' => 0]);
+        $this->fakeYahoo();
+        $this->record('buy', '2026-11-02', 1, 9000);
+
+        app(PriceHistoryService::class)->ensureDaily($this->bbca);
+
+        // The chart fixture carries a Rp 210 dividend with ex-date 2026-12-10.
+        $row = PortfolioDividend::sole();
+        $this->assertSame('2026-12-10', $row->ex_date->toDateString());
+        $this->assertSame(100, $row->shares);
+    }
+
+    public function test_pf_5_opening_the_page_records_dividends_whose_ex_date_has_passed(): void
     {
         $this->record('buy', '2026-11-02', 1, 9000);
-        CorporateEvent::factory()->create(['stock_id' => $this->bbca->id, 'date' => '2026-11-20', 'amount' => 100]);
+        CorporateEvent::factory()->create(['stock_id' => $this->bbca->id, 'date' => '2026-12-10', 'amount' => 100]);
 
-        $run = SyncRun::create(['job' => SyncJob::DailyPrices, 'started_at' => now(), 'status' => SyncStatus::Running]);
-        $this->app->instance(PriceHistoryProvider::class, new class implements PriceHistoryProvider
-        {
-            public function daily(string $symbol, string $range): ?PriceHistory
-            {
-                return null;
-            }
-        });
-        app(DailySyncService::class)->sync($run);
+        $this->assertSame(0, PortfolioDividend::count());
+
+        app(ExpectedDividendService::class)->syncForUser($this->portfolio->user);
 
         $this->assertSame(1, PortfolioDividend::count());
     }

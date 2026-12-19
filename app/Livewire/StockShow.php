@@ -5,6 +5,8 @@ namespace App\Livewire;
 use App\Enums\CorporateEventType;
 use App\Models\CorporateEvent;
 use App\Models\Stock;
+use App\Services\MarketData\PriceHistoryService;
+use App\Services\MarketData\StockFundamentalsService;
 use App\Services\MarketData\TradingCalendar;
 use App\Services\News\NewsQuery;
 use App\Services\Valuation\ValuationService;
@@ -36,6 +38,9 @@ class StockShow extends Component
 
     public const ANNUAL_YEARS = 4;
 
+    /** Observations a valuation history needs before its min-median-max band is drawn (STK-6); fewer show "Building history". */
+    public const MIN_BAND_OBSERVATIONS = 20;
+
     /** Annual rows shown on the Financials tab: statement and line item. */
     public const ANNUAL_ITEMS = [['income', 'net_income'], ['balance', 'total_assets'], ['balance', 'total_equity']];
 
@@ -48,6 +53,18 @@ class StockShow extends Component
 
     #[Url(as: 'tab', except: 'overview')]
     public string $tab = 'overview';
+
+    /**
+     * Tops up the stock's Yahoo data when the page opens: daily bars missing since the last Trading Day and fundamentals
+     * older than 24 hours. A Yahoo failure keeps what is stored.
+     */
+    public function mount(Stock $stock, StockFundamentalsService $fundamentals, PriceHistoryService $history): void
+    {
+        $this->stock = $stock;
+
+        $history->ensureDaily($stock);
+        $fundamentals->ensureFresh($stock);
+    }
 
     public function setTab(string $tab): void
     {
@@ -202,6 +219,7 @@ class StockShow extends Component
         return view('livewire.stock-show', ['activeTab' => $tab] + $data)
             ->layout('components.layouts.app', [
                 'title' => $this->stock->ticker.' - '.$this->stock->name,
+                'initials' => Str::substr($this->stock->ticker, 0, 2),
                 'breadcrumbs' => [
                     __('nav.groups.main'),
                     [__('nav.items.screener'), route('screener')],
